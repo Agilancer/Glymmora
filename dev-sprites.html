@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>sprites</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>body{background:#262b54;margin:0;padding:10px;font-family:monospace;color:#fff} canvas{image-rendering:pixelated} #sheet{display:block}</style></head>
+<body><canvas id="sheet"></canvas>
+<script>window.G = {};</script>
+<script src="js/util.js"></script><script src="js/data.js"></script><script src="js/pix.js"></script><script src="js/pixart.js"></script>
+<script>
+const P = G.Pix, A = G.PX;
+const items = window.ITEMS || [];
+function sheet(list, k, cols, bg) {
+  const cv = document.getElementById('sheet'); const cw = 60, ch = 56; const rows = Math.ceil(list.length / cols);
+  cv.width = cols * cw * k; cv.height = rows * ch * k; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+  list.forEach((s, i) => { const x = (i % cols) * cw, y = Math.floor(i / cols) * ch; c.fillStyle = (i + Math.floor(i / cols)) % 2 ? (bg || '#3a8a4a') : '#4a9a5a'; c.fillRect(x * k, y * k, cw * k, ch * k);
+    c.drawImage(s.cv, (x + cw / 2 - s.pox) * k, (y + ch - 6 - s.poy) * k, s.pw * k, s.ph * k); });
+}
+window.render = function (code) { const list = eval(code); sheet(list, 4, 8); };
+</script></body></html>
