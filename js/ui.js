@@ -154,8 +154,8 @@
     const cur = UI.currentLevel(); if (cur >= 0) {
       const [x, y] = UI.nodePos(cur); const ph = (now * 1.6) % 1; const hop = PIX.snap(Math.sin(ph * Math.PI) * 18);
       const d = G.Save.d; const spr = G.PX.friendSpr('hero', 0, { hat: d.hats.eq.hero || 'none', skin: d.skins.eq.hero, power: d.heroPower, t: now });
-      PIX.oval(ctx, x, y - 26, 16 - hop / 3, 5, 'rgba(10,8,40,.35)');
-      PIX.blit(ctx, spr, x, y - 26 - hop, ph < .08 || ph > .94 ? { sx: 1.1, sy: .9 } : undefined);
+      PIX.oval(ctx, x, y - 42, 16 - hop / 3, 5, 'rgba(10,8,40,.35)');
+      PIX.blit(ctx, spr, x, y - 42 - hop, ph < .08 || ph > .94 ? { sx: 1.1, sy: .9 } : undefined);
     }
   };
   UI.currentLevel = function () { for (let i = 0; i < G.LEVELS.length; i++) { if (!(G.Save.d.levels[G.LEVELS[i].id] || {}).done) return UI.unlockedIdx(i) ? i : -1; } return -1; };

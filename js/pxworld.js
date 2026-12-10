@@ -409,5 +409,5 @@
     }, { oc: '#100c1e' });
   };
   // dotted trail between level nodes
-  W.trailDot = (ctx, x, y, on) => { P.rect(ctx, x - 3, y - 3, 6, 6, '#140f26'); P.rect(ctx, x - 3, y - 6, 6, 3, '#140f26'); P.rect(ctx, x, y - 3, 3, 3, on ? '#fff6c8' : '#9aa8d8'); P.rect(ctx, x - 3, y - 3, 3, 3, on ? '#ffd84a' : '#6a78b0'); };
+  W.trailDot = (ctx, x, y, on) => { P.rect(ctx, x - 6, y - 6, 12, 12, '#140f26'); P.rect(ctx, x - 3, y - 3, 6, 6, on ? '#ffd84a' : '#8a98c8'); P.rect(ctx, x - 3, y - 3, 3, 3, on ? '#fff6c8' : '#c8d4f0'); };
 })(window.G);

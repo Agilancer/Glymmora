@@ -83,19 +83,23 @@
     const q = M.gen(M.level(opts.bonus));
     M.cur = q; // (read by automated play-tests)
     const head = U.el('div', 'mhead');
-    if (opts.icon) { const cv = U.canvas(140, 140); cv.style.width = cv.style.height = '70px'; const c = cv.getContext('2d'); c.translate(70, 120); c.scale(1.2, 1.2); opts.icon(c); head.appendChild(cv); }
+    if (typeof opts.icon === 'string') head.insertAdjacentHTML('beforeend', U.icon(opts.icon));
+    else if (opts.icon) { const cv = U.canvas(140, 140); cv.style.width = cv.style.height = '64px'; const c = cv.getContext('2d'); c.translate(70, 120); c.scale(1.2, 1.2); opts.icon(c); head.appendChild(cv); }
     head.appendChild(U.el('span', '', U.esc(opts.title || 'Solve it!')));
     const say = U.el('div', 'say', U.icon('voice')); say.onclick = () => G.voice.say(q.say, true);
     head.appendChild(say);
     card.appendChild(head);
     if (opts.big) { // the slime you are catching, big and bouncing
-      const bc = U.canvas(440, 330); bc.className = 'mbig' + (opts.big.shiny ? ' shiny' : ''); card.appendChild(bc);
-      const bx = bc.getContext('2d'); const sp = opts.big.spr; const t0 = performance.now();
+      // pixel buffer 100x56 shown at 4x by CSS; the slime is drawn at 1x and hops whole pixels
+      const BW = 100, BH = 56; const bc = U.canvas(BW, BH); bc.className = 'mbig' + (opts.big.shiny ? ' shiny' : ''); card.appendChild(bc);
+      const bx = bc.getContext('2d'); bx.imageSmoothingEnabled = false; const t0 = performance.now();
+      const sp = opts.big.sp && G.PX && G.PX.rareSpr ? G.PX.rareSpr(opts.big.sp, opts.big.shiny) : opts.big.spr;
       const loop = (now) => {
-        if (!wrap.isConnected) return; const t = (now - t0) / 1000; bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, 440, 330);
-        const ph = (t * 1.6) % 1, hop = Math.sin(ph * Math.PI) * 26, sq = ph < .1 ? .9 : 1;
-        bx.save(); bx.globalAlpha = .25; bx.fillStyle = '#2b2350'; bx.beginPath(); bx.ellipse(220, 300, 70 - hop, 12, 0, 0, Math.PI * 2); bx.fill(); bx.restore();
-        bx.translate(220, 300 - hop); bx.scale(2.3 / sq, 2.3 * sq); bx.drawImage(sp.cv, -sp.ox, -sp.oy, sp.w, sp.h);
+        if (!wrap.isConnected) return; const t = (now - t0) / 1000; bx.clearRect(0, 0, BW, BH);
+        const ph = (t * 1.6) % 1, hop = Math.round(Math.sin(ph * Math.PI) * 8), gy = BH - 6;
+        const sw = Math.max(6, 13 - (hop >> 1)); bx.fillStyle = 'rgba(8,6,22,.55)'; bx.fillRect(BW / 2 - sw, gy, sw * 2, 2); bx.fillRect(BW / 2 - sw + 2, gy - 1, sw * 2 - 4, 4);
+        if (sp && sp.pw) bx.drawImage(sp.cv, Math.round(BW / 2 - sp.pox), gy + 1 - sp.poy - hop);
+        else if (sp) { bx.save(); bx.translate(BW / 2, gy - hop); bx.scale(.25, .25); bx.drawImage(sp.cv, -sp.ox, -sp.oy, sp.w, sp.h); bx.restore(); }
         requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);

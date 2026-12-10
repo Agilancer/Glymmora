@@ -1,0 +1,25 @@
+const { chromium } = require('playwright');
+(async () => {
+  const out = process.argv[2] || './out';
+  require('fs').mkdirSync(out, { recursive: true });
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto('http://localhost:8765/index.html'); await p.waitForTimeout(2500);
+  await p.evaluate(() => { localStorage.clear(); });
+  await p.reload(); await p.waitForTimeout(2500);
+  await p.evaluate(() => { GLYM.unlockAll(); GLYM.quiet(); });
+  await p.screenshot({ path: out + '/1-title.png' });
+  await p.evaluate(() => G.UI.go('map')); await p.waitForTimeout(800); await p.screenshot({ path: out + '/2-map.png' });
+  await p.evaluate(() => { G.UI.go('battle', '2-2'); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const B = G.Battle; B.s.coins = 5000; const sp = GLYM.spots(); const ids = ['hero', 'capy', 'cat', 'snaggle', 'drake', 'capy', 'cat']; let k = 0; for (const id of ids) { for (const q of sp) { if (B.canPlace(q.x, q.y, G.FRIENDS[id].r)) { B.place(id, q.x, q.y, true); break; } } } B.s.fr.forEach((f, i) => { if (!f.hero) for (let j = 0; j < i % 4; j++) { const n = B.nextUp(f); if (n) B.upgrade(f, 0); } }); B.goPressed && B.goPressed(); GLYM.ff(9); });
+  await p.waitForTimeout(500); await p.screenshot({ path: out + '/3-battle.png' });
+  await p.evaluate(() => { const B = G.Battle; B.spawnRare({ sp: 'daisy', shiny: false }); GLYM.ff(1.5); }); await p.waitForTimeout(300); await p.screenshot({ path: out + '/4-battle2.png' });
+  await p.evaluate(() => { G.Battle.stop && G.Battle.stop(); G.UI.go('dex'); }); await p.waitForTimeout(700); await p.screenshot({ path: out + '/5-dex.png' });
+  await p.evaluate(() => G.UI.go('island')); await p.waitForTimeout(900); await p.screenshot({ path: out + '/6-island.png' });
+  await p.evaluate(() => G.UI.go('lab')); await p.waitForTimeout(700); await p.screenshot({ path: out + '/7-lab.png' });
+  await p.evaluate(() => G.UI.go('doodle')); await p.waitForTimeout(700); await p.screenshot({ path: out + '/8-doodle.png' });
+  await p.evaluate(() => G.UI.go('map')); await p.waitForTimeout(500);
+  await p.evaluate(() => G.UI.levelCard(G.LEVELS[5])); await p.waitForTimeout(700); await p.screenshot({ path: out + '/9-levelcard.png' });
+  console.log('errors:', JSON.stringify(errs.slice(0, 10)));
+  await b.close();
+})();
