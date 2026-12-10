@@ -29,7 +29,7 @@
       sky: ['#05051a', '#0b0c30', '#151a56', '#22307e', '#3550a8', '#5a7fd0'], body: 'moon', stars: 2,
       grass: ['#0b1c2e', '#123c50', '#1a6873', '#2a9f98', '#7ce2c6'], path: ['#121434', '#2a3678', '#5068b8', '#8eb0ea', '#ddeeff'],
       cliff: ['#0a0820', '#1a1744', '#2f2a6c', '#4c4796', '#7a78c4'], cobble: 6, flowers: ['#8ff4ff', '#e0c8ff', '#ffffff'],
-      vine: ['#123c50', '#1f7a80', '#52d6c2'], root: '#1a1744', far: ['#2a3478', '#1f2766'], cloud: ['#3a4a8a', '#5a6eae', '#8aa2d8', '#c8d8f4', '#ffffff'], edge: '#070516', crystal: true
+      vine: ['#123c50', '#1f7a80', '#52d6c2'], root: '#1a1744', water: ['#071030', '#10306a', '#1a64a8', '#38c4e0', '#c8fcff'], far: ['#2a3478', '#1f2766'], cloud: ['#3a4a8a', '#5a6eae', '#8aa2d8', '#c8d8f4', '#ffffff'], edge: '#070516', crystal: true
     },
     peaks: {
       small: ['rock', 'tuft', 'nest', 'daisies'], big: ['maple', 'pine', 'boulder'],
@@ -64,7 +64,7 @@
       if (x < 0 || y < 0 || x >= w || y >= h) continue; const dd = Math.hypot(x - bx, y - by); const b = P.bayer(x, y);
       let col = null;
       if (dd < 7) col = th.body === 'moon' ? (Math.hypot(x - bx - 3, y - by + 2) < 5.5 ? null : (dd < 5 ? '#f4f2ff' : '#cfd2f4')) : (dd < 4.5 ? '#ffffff' : '#fff4b8');
-      else if (dd < 10 && b < .55) col = halo; else if (dd < 16 && b < .22) col = halo; else if (dd < 26 && b < .06) col = halo;
+      else if (dd < 9.5 && b < .5) col = halo; else if (dd < 13 && b < .25) col = halo; else if (dd < 18 && b < .08) col = halo;
       if (col) d[y * w + x] = P.c(col);
     }
     if (th.body === 'moon') { for (const [mx, my] of [[-2, 1], [1, 3], [-3, -2]]) { const i = (by + my) * w + bx + mx; if (d[i] === P.c('#f4f2ff')) d[i] = P.c('#d4d2f0'); } }
@@ -156,17 +156,28 @@
       // cliff underside: ellipse below each land circle with stalactite bottoms
       let best = -1, bn = 0;
       for (const c of land) {
-        const rx = c.r * .95, ry = c.r * .8; const ex = (wx - c.x) / rx; let ey = (wy - (c.y + 30)) / ry;
+        const rx = c.r * .95, ry = c.r * .8; if (Math.abs(wx - c.x) > rx || wy < c.y - ry) continue; const ex = (wx - c.x) / rx; let ey = (wy - (c.y + 30)) / ry;
         if (ey > 0) { const sp = Math.pow(P.noise(wx / 11, c.x * .013, seed + 3), 2.4); ey /= (.62 + sp * .7); }
         const v = 1 - (ex * ex + ey * ey); if (v > best) { best = v; bn = ex; }
       }
       if (best >= 0) { kind[i] = 2; cliffNx[i] = bn; }
     }
+    // sky pockets enclosed by land become ponds (tiny ones are filled with grass)
+    { const seen = new Uint8Array(N); const st = [];
+      for (let x = 0; x < w; x++) { st.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { st.push(y * w, y * w + w - 1); }
+      while (st.length) { const i = st.pop(); if (seen[i] || kind[i]) continue; seen[i] = 1; const x = i % w; if (x > 0) st.push(i - 1); if (x < w - 1) st.push(i + 1); if (i >= w) st.push(i - w); if (i < N - w) st.push(i + w); }
+      const reg = new Int32Array(N).fill(-1);
+      for (let i0 = 0; i0 < N; i0++) {
+        if (kind[i0] || seen[i0] || reg[i0] >= 0) continue; const cells = []; const q = [i0]; reg[i0] = i0;
+        while (q.length) { const i = q.pop(); cells.push(i); const x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) { if (j < 0 || j >= N || kind[j] || seen[j] || reg[j] >= 0) continue; reg[j] = i0; q.push(j); } }
+        for (const i of cells) kind[i] = cells.length < 40 ? 1 : 5;
+      } }
     // depth below the grass for cliffs
     const depth = new Uint8Array(N);
     for (let px = 0; px < w; px++) { let last = -99; for (let py = 0; py < h; py++) { const i = py * w + px; const k = kind[i]; if (k === 1 || k === 3) last = py; else if (k === 2) depth[i] = Math.min(255, py - last); } }
     const p = new P.Paint(w, h, 0, 0); const d = p.d;
-    const isTop = k => k === 1 || k === 3;
+    const isTop = k => k === 1 || k === 3 || k === 5;
+    const WTR = P.ramp(th.water || ['#0c1840', '#173a86', '#2563c0', '#4a9ae8', '#b4e6ff']);
     for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
       const i = py * w + px; const k = kind[i]; if (!k) continue; const wx = (px + .5) * S, wy = (py + .5) * S; const b = P.bayer(px, py);
       if (k === 1) { // grass
@@ -207,6 +218,12 @@
         // crystals poking out of crystal-cove cliffs
         if (th.crystal && P.hash(Math.floor(px / 3), Math.floor(py / 4), seed + 30) < .045 && dp > 4) { const lx = px % 3, ly = py % 4; if (lx === 1 || ly > 1) c = P.c(ly === 0 ? '#e8ffff' : lx === 0 ? '#8ff4ff' : lx === 1 ? '#52c8f0' : '#2a7ad0'); }
         d[i] = c;
+      } else if (k === 5) { // pond
+        const up1 = kind[i - w] !== 5, up2 = kind[i - 2 * w] !== 5, dn = kind[i + w] !== 5, lf = kind[i - 1] !== 5, rt = kind[i + 1] !== 5;
+        let kk = 2; if (up1) kk = 0; else if (up2) kk = 1; else if (dn) kk = 3; else if (lf || rt) kk = 1;
+        if (kk === 2 && P.noise(px / 6, py / 2, seed + 50) > .66 && (px + py) % 2) kk = 3;
+        if (kk >= 2 && P.hash(px >> 1, py, seed + 51) < .02) kk = 4;
+        d[i] = WTR[kk];
       } else if (k === 4) { // bridge
         const [u, v, br] = bInfo[i]; const av = Math.abs(v); const pl = Math.floor(u / 12); const pu = u - pl * 12;
         let c = 0;
@@ -278,7 +295,7 @@
 
   // ======================= icons + overlays =======================
   W.heartSpr = () => spr('heart', 9, 8, 4, 4, p => p.stamp(['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], { r: '#ff4a6a', w: '#ffd0da' }, -3, -3));
-  W.upSpr = () => spr('up', 11, 11, 5, 5, p => { p.circ(0, 0, 4.6, 'mint', { dither: false }); p.stamp(['..w..', '.www.', 'wwwww', '.www.', '.www.'], { w: '#ffffff' }, -2, -3); });
+  W.upSpr = () => spr('up', 11, 12, 5, 6, p => p.stamp(['...ooooo...', '..oLLLLLo..', '.oGGGwGGGo.', 'oGGGwwwGGGo', 'oGGwwwwwGGo', 'oGwwwwwwwGo', 'oGGGwwwGGGo', 'oGGGwwwGGGo', 'oGGGwwwGGGo', '.oDDDDDDDo.', '..oDDDDDo..', '...ooooo...'], { o: OUT, L: '#9cf07a', G: '#3cc054', w: '#ffffff', D: '#1f7a3e' }, -5, -6), { outline: false });
   W.xSpr = () => spr('x', 11, 11, 5, 5, p => p.stamp(['rr...rr', 'rrr.rrr', '.rrrrr.', '..rrr..', '.rrrrr.', 'rrr.rrr', 'rr...rr'], { r: '#ff4a4a' }, -3, -3));
   W.bangSpr = () => spr('bang', 13, 15, 6, 13, p => { p.circ(0, -6, 5.5, 'gold', { dither: false, lv: .1 }); p.stamp(['kk', 'kk', 'kk', 'kk', '..', 'kk'], { k: '#3a1a10' }, -1, -10); });
   W.starSpr = (big) => spr('star' + (big ? 'B' : ''), big ? 17 : 11, big ? 17 : 11, big ? 8 : 5, big ? 8 : 5, p => {
@@ -370,7 +387,7 @@
   };
   W.mapIslandSpr = function (i, locked) {
     const isl = G.ISLANDS[i]; const th = W.th(isl.theme);
-    return spr(`mapisl_${i}_${locked ? 1 : 0}`, 110, 100, 55, 34, p => {
+    return spr(`mapisl_${i}_${locked ? 1 : 0}`, 110, 114, 55, 48, p => {
       const r = U.rng(i * 77 + 5);
       for (let y = 0; y < 62; y++) {
         const half = 47 * Math.pow(1 - y / 64, 1.15) * (.88 + .12 * Math.sin(y * .9 + i)); if (half < 1) continue;

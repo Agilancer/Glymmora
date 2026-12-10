@@ -77,6 +77,7 @@
     M.fit();
     try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('700 40px "Pixelify Sans"'), document.fonts.load('400 20px "Pixelify Sans"')]), new Promise(r => setTimeout(r, 2500))]); } catch (_) { }
     try { await G.Doodle.preload(); } catch (_) { }
+    try { if (G.PXI && G.PXI.ready) await G.PXI.ready; } catch (_) { }
     if (G.Pix.clearText) G.Pix.clearText();
     G.UI.go('title');
     requestAnimationFrame(M.frame);

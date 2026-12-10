@@ -2,7 +2,7 @@
 (function (G) {
   const U = G.U, A = G.Art;
   const UI = G.UI = { cur: null, arg: null, scrs: {}, fx: [] };
-  const RAR = { 0: ['Basic', '#9fb2c9'], 1: ['Common', '#4fd08f'], 2: ['Rare', '#2f86d6'], 3: ['Super Rare', '#a98bf5'], 4: ['ULTRA RARE', '#ffb000'] };
+  const RAR = { 0: ['Basic', '#a6b4e0'], 1: ['Common', '#6fe0a8'], 2: ['Rare', '#5ab8ff'], 3: ['Super Rare', '#b99aff'], 4: ['ULTRA RARE', '#ffd84a'] };
   UI.RAR = RAR;
   const MAPI = [[190, 410], [480, 300], [775, 410], [1070, 300]];
   const NODE = [[-84, 14], [-30, -16], [26, 16], [84, -12]];
@@ -62,20 +62,45 @@
     if (onClose) w.addEventListener('pointerdown', e => { if (e.target === w) { close(); onClose(); } });
     return { el: c, close };
   };
+  // pixel portraits: the sprite is drawn at 1x into the canvas (buffer = sprite pixels), CSS sets the display size
   UI.portrait = function (cv, id, form, o) {
-    o = o || {}; const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
-    const d = G.Save.d; c.save(); c.translate(cv.width / 2, o.y == null ? cv.height * .9 : o.y); c.scale(o.scale || 1, o.scale || 1);
-    const op = { hat: o.hat != null ? o.hat : (d.hats.eq[id] || 'none'), skin: o.skin !== undefined ? o.skin : d.skins.eq[id], t: o.t || 0, power: o.power || d.heroPower };
-    if (id === 'doodle') { const dd = o.doodle ? G.Doodle.get(o.doodle) : G.Doodle.current(); op.img = dd ? G.Doodle.img(dd.id) : null; }
-    A.friend(c, id, form || 0, op); c.restore();
+    o = o || {}; return G.PX.portrait(cv, id, form || 0, { skin: o.skin, hat: o.hat === null ? undefined : o.hat, doodleId: o.doodle, pad: o.pad });
   };
-  UI.rareCanvas = function (size, sp, shiny, unknown) {
-    const cv = U.canvas(size, size); const c = cv.getContext('2d'); c.translate(size / 2, size * .82); c.scale(size / 110, size / 110);
-    if (unknown) { const t = U.canvas(size, size); const tc = t.getContext('2d'); tc.translate(size / 2, size * .82); tc.scale(size / 110, size / 110); A.rare(tc, sp, {}); tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#8aa6c8'; tc.fillRect(0, 0, size, size); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(t, 0, 0); }
-    else A.rare(c, sp, { shiny });
+  UI.rareCanvas = function (size, sp, shiny, unknown) { return G.PX.rarePortrait(U.canvas(size, size), sp, shiny, unknown); };
+  UI.sprCanvas = function (spr, o) { return G.PX.drawInto(U.canvas(8, 8), spr, Object.assign({ square: true }, o || {})); };
+  UI.likeCanvas = function (id) { return UI.sprCanvas(G.PX.likeSpr(id)); };
+  UI.plantCanvas = function (kind, o) { return G.PXP && G.PXP.plantSpr ? UI.sprCanvas(G.PXP.plantSpr(kind, o || {})) : U.canvas(8, 8); };
+  // the title wordmark: Pixelify glyphs on their own 3px grid, banded blue, outlined, with a pixel extrude and sparkles
+  UI.logoCanvas = function () {
+    if (UI._logo) return UI._logo;
+    const txt = 'Glymmora', fs = 48, font = `700 ${fs}px "Pixelify Sans", monospace`;
+    const mc = U.canvas(8, 8).getContext('2d'); mc.font = font; const tw = Math.ceil(mc.measureText(txt).width);
+    const X0 = 9, BASE = 48, EX = 4, W = tw + X0 * 2 + 3, H = BASE + 20 + EX;
+    const cv = U.canvas(W, H); const c = cv.getContext('2d'); c.font = font; c.fillStyle = '#000'; c.fillText(txt, X0, BASE);
+    const src = c.getImageData(0, 0, W, H).data; const on = new Uint8Array(W * H);
+    let top = H, bot = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (src[(y * W + x) * 4 + 3] > 110) { on[y * W + x] = 1; if (y < top) top = y; if (y > bot) bot = y; }
+    const at = (m, x, y) => x >= 0 && y >= 0 && x < W && y < H && m[y * W + x];
+    const img = c.createImageData(W, H); const px = img.data; const put = (x, y, h) => { const i = (y * W + x) * 4; px[i] = parseInt(h.slice(1, 3), 16); px[i + 1] = parseInt(h.slice(3, 5), 16); px[i + 2] = parseInt(h.slice(5, 7), 16); px[i + 3] = 255; };
+    const body = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on[y * W + x]) for (let k = 0; k <= EX; k++) if (y + k < H) body[(y + k) * W + x] = 1;
+    // outline around letters + extrude
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (body[y * W + x]) continue; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (at(body, x + dx, y + dy)) { put(x, y, '#140f26'); dy = dx = 2; } }
+    const capTop = top, capBot = BASE - 1; const band = ['#ffffff', '#c8f4ff', '#8fe0ff', '#5ac8fa', '#3fb0f2', '#2f96e6', '#1f7ad6'];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (on[y * W + x]) {
+        const t = U.clamp((y - capTop) / Math.max(1, capBot - capTop), 0, 1); let col = band[Math.min(band.length - 1, 1 + Math.floor(t * (band.length - 1)))];
+        if (!at(on, x, y - 1)) col = '#ffffff'; else if (!at(on, x - 1, y) && t < .6) col = '#e6faff';
+        if (y > capBot) col = '#2f8fe0';
+        put(x, y, col);
+      } else if (body[y * W + x]) put(x, y, at(on, x, y - 1) ? '#163a7a' : (y % 2 ? '#1f4f9a' : '#1d4890'));
+    }
+    c.clearRect(0, 0, W, H); c.putImageData(img, 0, 0);
+    // a couple of sparkles
+    const spk = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y - 2, 1, 5); c.fillRect(x - 2, y, 5, 1); c.fillStyle = '#ffffff'; c.fillRect(x, y, 1, 1); };
+    spk(W - 6, 6, '#ffd84a'); spk(5, BASE - 4, '#4fe3ec'); spk(Math.round(W * .52), 3, '#ff8fb4');
+    cv.className = 'logocv'; cv.style.width = W * 3 + 'px'; cv.style.height = H * 3 + 'px';
+    if (!document.fonts || document.fonts.check(font)) UI._logo = cv;
     return cv;
   };
-  UI.likeCanvas = function (id, size) { const cv = U.canvas(size, size); const c = cv.getContext('2d'); c.translate(size / 2, size / 2); c.scale(size / 52, size / 52); A.like(c, id); return cv; };
   UI.stars = function (n, cls) { let h = `<div class="stars ${cls || ''}">`; for (let i = 0; i < 3; i++) h += `<svg class="ic ${i < n ? 'on' : ''}"><use href="#i-star"/></svg>`; return h + '</div>'; };
   UI.speak = (txt) => { const b = U.el('div', 'say', U.icon('voice')); b.onclick = (e) => { e.stopPropagation(); G.voice.say(txt, true); }; return b; };
   UI.burst = function (x, y, n, cols) { cols = cols || ['#ffd23f', '#ff7eb6', '#5ec0ff', '#7fe0a8', '#b38cff']; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.6, v = 250 + Math.random() * 350; UI.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.6, max: 1.6, col: U.pick(cols), rot: Math.random() * 6 }); } };
@@ -84,10 +109,11 @@
   UI.bgCache = {};
   UI.clouds = []; { const r = U.rng(42); for (let i = 0; i < 9; i++) UI.clouds.push({ x: r() * 1400 - 100, y: 40 + r() * 560, s: .5 + r() * .8, v: 5 + r() * 12, a: .5 + r() * .4 }); }
   UI.drawBg = function (ctx, now, dt) {
-    const k = UI.cur === 'title' ? 'title' : 'meadow';
-    if (!UI.bgCache[k] || UI.bgCache[k].pr !== A.pr) { const cv = U.canvas(1280 * A.pr, 720 * A.pr); const c = cv.getContext('2d'); c.scale(A.pr, A.pr); A.sky(c, 1280, 720, k); cv.pr = A.pr; UI.bgCache[k] = cv; }
-    ctx.drawImage(UI.bgCache[k], 0, 0, 1280, 720);
-    for (const c of UI.clouds) { c.x += c.v * dt; if (c.x > 1400) c.x = -160; A.cloud(ctx, c.x, c.y, c.s, c.a * .7); }
+    const PW = G.PXW, PIX = G.Pix; const k = UI.cur === 'title' ? 'title' : 'meadow';
+    const sky = PW.skyCanvas(k, 427, 240, { islands: k === 'title' ? 5 : 4 });
+    ctx.drawImage(sky, 0, 0, sky.width * PIX.S, sky.height * PIX.S);
+    PW.skyTwinkle(ctx, k, 427, 240, now);
+    for (const c of UI.clouds) { c.x += c.v * dt; if (c.x > 1400) c.x = -160; PIX.blit(ctx, PW.cloudSpr(Math.floor(c.s * 7) % 4, k), c.x, c.y, { alpha: Math.min(1, c.a + .2) }); }
     if (UI.cur === 'title') UI.drawTitle(ctx, now);
     else if (UI.cur === 'map') UI.drawMap(ctx, now);
   };
@@ -102,68 +128,72 @@
     }
     UI.fx = UI.fx.filter(f => f.life > 0);
   };
-  UI.islandSpr = function (i, locked) {
-    const isl = G.ISLANDS[i];
-    return A.spr(`mapisl_${i}_${locked ? 1 : 0}`, 320, 330, 160, 110, c => {
-      const th = A.THEME_DECO[isl.theme]; const r = U.rng(i * 77 + 5);
-      c.beginPath(); c.moveTo(-140, 4); c.bezierCurveTo(-128, 80, -60, 170, 4, 205); c.bezierCurveTo(60, 160, 126, 84, 140, 4); c.closePath(); A.FS(c, th.cliff, 4);
-      c.save(); c.clip(); for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-150, 40 + k * 40); c.quadraticCurveTo(0, 60 + k * 44, 150, 40 + k * 40); c.lineWidth = 8; c.strokeStyle = U.rgba(th.cliff2, .45); c.stroke(); } c.restore();
-      for (const x of [-70, 20, 80]) { c.beginPath(); c.moveTo(x - 12, 60); c.lineTo(x, 110 + r() * 40); c.lineTo(x + 12, 60); c.closePath(); c.fillStyle = th.cliff2; c.fill(); }
-      A.E(c, 0, 0, 146, 56); A.FS(c, th.grass2, 4); A.E(c, 0, -6, 138, 48); c.fillStyle = th.grass; c.fill();
-      for (let k = 0; k < 16; k++) { const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * .85; const x = Math.cos(a) * 125 * rr, y = -6 + Math.sin(a) * 40 * rr; c.save(); c.translate(x, y); A.deco(c, U.pick.call(null, th.small), .8, r); c.restore(); }
-      c.save(); c.translate(-2, -18); c.scale(.42, .42); A.plant(c, isl.plant, {}); c.restore();
-      if (locked) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(200,215,235,.72)'; c.fillRect(-170, -120, 340, 340); }
-    });
-  };
+  UI.islandSpr = function (i, locked) { return G.PXW.mapIslandSpr(i, locked); };
   UI.unlockedIdx = function (i) { return i === 0 || !!(G.Save.d.levels[G.LEVELS[i - 1].id] || {}).done; };
   UI.islandOpen = function (k) { return UI.unlockedIdx(k * 4); };
   UI.nodePos = function (i) { const L = G.LEVELS[i]; const [x, y] = MAPI[L.isl]; const o = NODE[i % 4]; return [x + o[0], y + o[1]]; };
   UI.drawMap = function (ctx, now) {
-    // path dots
-    ctx.save(); ctx.setLineDash([2, 14]); ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.85)';
-    ctx.beginPath(); G.LEVELS.forEach((L, i) => { const [x, y] = UI.nodePos(i); if (!i) ctx.moveTo(x, y); else { const [px, py] = UI.nodePos(i - 1); if (i % 4 === 0) ctx.quadraticCurveTo((px + x) / 2, Math.min(py, y) - 90, x, y); else ctx.lineTo(x, y); } }); ctx.stroke(); ctx.restore();
+    const PW = G.PXW, PIX = G.Pix, S3 = PIX.S;
+    const ibob = k => PIX.snap(Math.sin(now * .8 + k * 1.7) * 5);
     for (let k = 0; k < 4; k++) {
-      const [x, y] = MAPI[k]; const bob = Math.sin(now * .8 + k * 1.7) * 5; const locked = !UI.islandOpen(k);
-      const s = UI.islandSpr(k, locked); A.blit(ctx, s, x, y + bob);
-      if (locked) { ctx.save(); ctx.globalAlpha = .9; A.cloud(ctx, x - 40, y - 30 + bob, .9, .95); A.cloud(ctx, x + 60, y + 10 + bob, .8, .9); ctx.restore(); }
+      const [x, y] = MAPI[k]; const bob = ibob(k); const locked = !UI.islandOpen(k);
+      PIX.blit(ctx, UI.islandSpr(k, locked), x, y + bob);
     }
-    if (G.Save.d.unlocked.endless) { const [x, y] = ENDLESS_POS; A.cloud(ctx, x, y + 26 + Math.sin(now) * 4, 1.1, 1); }
+    // dotted trail between level nodes (over the islands, arcs across the sky between them)
+    G.LEVELS.forEach((L, i) => {
+      if (!i) return; const [px, py] = UI.nodePos(i - 1), [x, y] = UI.nodePos(i); const arc = i % 4 === 0;
+      const cx = (px + x) / 2, cy = Math.min(py, y) - 90; const len = Math.hypot(x - px, y - py) * (arc ? 1.3 : 1); const n = Math.max(2, Math.round(len / 21)); const on = UI.unlockedIdx(i);
+      for (let j = 1; j < n; j++) { const t = j / n; const X = arc ? (1 - t) * (1 - t) * px + 2 * (1 - t) * t * cx + t * t * x : px + (x - px) * t; const Y = arc ? (1 - t) * (1 - t) * py + 2 * (1 - t) * t * cy + t * t * y : py + (y - py) * t; PW.trailDot(ctx, X, Y, on); }
+    });
+    for (let k = 0; k < 4; k++) {
+      if (UI.islandOpen(k)) continue; const [x, y] = MAPI[k]; const bob = ibob(k);
+      PIX.blit(ctx, PW.cloudSpr(3, 'meadow'), x - 50, y - 6 + bob); PIX.blit(ctx, PW.cloudSpr(1, 'meadow'), x + 60, y + 30 + bob); PIX.blit(ctx, PW.cloudSpr(2, 'meadow'), x - 10, y + 54 + bob);
+    }
+    if (G.Save.d.unlocked.endless) { const [x, y] = ENDLESS_POS; PIX.blit(ctx, PW.cloudSpr(3, 'stampede'), x, y + 42 + PIX.snap(Math.sin(now) * 4)); }
     // hero marker on current level
     const cur = UI.currentLevel(); if (cur >= 0) {
-      const [x, y] = UI.nodePos(cur); const hop = Math.abs(Math.sin(now * 3)) * 12; const bob = Math.sin(now * .8 + G.LEVELS[cur].isl * 1.7) * 5;
-      const spr = A.spr('maphero_' + G.Save.d.hats.eq.hero + (G.Save.d.skins.eq.hero || ''), 130, 150, 65, 130, c => A.friend(c, 'hero', 0, { hat: G.Save.d.hats.eq.hero, skin: G.Save.d.skins.eq.hero, power: G.Save.d.heroPower }));
-      ctx.save(); ctx.translate(x + 2, y - 34 - hop + bob); ctx.scale(.55, .55 * (1 + (hop < 2 ? .08 : 0))); ctx.drawImage(spr.cv, -spr.ox, -spr.oy, spr.w, spr.h); ctx.restore();
+      const [x, y] = UI.nodePos(cur); const ph = (now * 1.6) % 1; const hop = PIX.snap(Math.sin(ph * Math.PI) * 18);
+      const d = G.Save.d; const spr = G.PX.friendSpr('hero', 0, { hat: d.hats.eq.hero || 'none', skin: d.skins.eq.hero, power: d.heroPower, t: now });
+      PIX.oval(ctx, x, y - 26, 16 - hop / 3, 5, 'rgba(10,8,40,.35)');
+      PIX.blit(ctx, spr, x, y - 26 - hop, ph < .08 || ph > .94 ? { sx: 1.1, sy: .9 } : undefined);
     }
   };
   UI.currentLevel = function () { for (let i = 0; i < G.LEVELS.length; i++) { if (!(G.Save.d.levels[G.LEVELS[i].id] || {}).done) return UI.unlockedIdx(i) ? i : -1; } return -1; };
   UI.title_ents = null;
   UI.drawTitle = function (ctx, now) {
-    const s = A.spr('titleisl', 760, 360, 380, 120, c => {
-      const th = A.THEME_DECO.meadow; const r = U.rng(3);
-      c.beginPath(); c.moveTo(-360, 6); c.bezierCurveTo(-320, 120, -150, 220, 0, 236); c.bezierCurveTo(150, 220, 320, 120, 360, 6); c.closePath(); A.FS(c, th.cliff, 5);
-      A.E(c, 0, 0, 370, 92); A.FS(c, th.grass2, 5); A.E(c, 0, -8, 360, 82); c.fillStyle = th.grass; c.fill();
-      for (let k = 0; k < 30; k++) { const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * .9; c.save(); c.translate(Math.cos(a) * 330 * rr, -8 + Math.sin(a) * 70 * rr); A.deco(c, U.pick.call(null, th.small), 1, r); c.restore(); }
-      c.save(); c.translate(-250, -20); c.scale(.62, .62); A.plant(c, 'cherry', {}); c.restore();
-      c.save(); c.translate(270, -24); c.scale(.5, .5); A.plant(c, 'bonsai', {}); c.restore();
-    });
-    const bob = Math.sin(now * .9) * 6; A.blit(ctx, s, 640, 560 + bob);
-    const cast = [['snaggle', -190, 10], ['cat', -95, -12], ['hero', 0, 18], ['capy', 100, -10], ['drake', 195, 12]];
-    cast.forEach(([id, ox, oy], i) => {
-      const hop = Math.max(0, Math.sin(now * 2.6 + i * 1.3)) * 14; const blink = ((now + i) % 3.7) < .12;
-      const spr = A.spr(`tt_${id}_${blink ? 1 : 0}`, 130, 150, 65, 130, c => A.friend(c, id, 0, { hat: G.Save.d.hats.eq[id], skin: G.Save.d.skins.eq[id], blink, power: G.Save.d.heroPower }));
-      ctx.save(); ctx.translate(640 + ox, 556 + oy + bob - hop); ctx.scale(.95, .95); ctx.drawImage(spr.cv, -spr.ox, -spr.oy, spr.w, spr.h); ctx.restore();
-    });
-    // wild slimes bouncing across sky
-    for (let i = 0; i < 5; i++) {
-      const t = (now * .06 + i * .21) % 1; const x = -60 + t * 1400; const y = 360 + Math.sin(i * 2.1) * 40 - Math.abs(Math.sin(now * 3 + i)) * 40;
-      const tier = [1, 2, 3, 5, 6][i]; const sp = A.wildSpr(tier, {}); ctx.save(); ctx.translate(x, y); ctx.drawImage(sp.cv, -sp.ox, -sp.oy, sp.w, sp.h); ctx.restore();
+    const PW = G.PXW, PIX = G.Pix, PX = G.PX, d = G.Save.d, S3 = PIX.S;
+    // wild slimes hopping across the far sky (behind the island)
+    for (let i = 0; i < 4; i++) {
+      const t = (now * .05 + i * .26) % 1; const x = -80 + t * 1440; const ph = (now * 1.4 + i * .37) % 1;
+      const y = 250 + i * 34 - Math.sin(ph * Math.PI) * 30; const tier = [1, 3, 2, 5][i];
+      PIX.blit(ctx, PX.wildSpr(tier, { ghost: i === 3 }), x, y, { alpha: i === 3 ? .7 : undefined });
     }
+    const bob = PIX.snap(Math.sin(now * .9) * 6);
+    const IX = 640, IY = 566 + bob;
+    PIX.blit(ctx, PW.titleIslandSpr(), IX, IY);
+    PW.waterfall(ctx, IX + 312, IY + 30, now);
+    // the two big magic trees
+    PIX.blit(ctx, PW.treeSpr('cherry', 1, now), IX - 300, IY + 6);
+    PIX.blit(ctx, PW.treeSpr('bonsai', 1, now), IX + 286, IY + 3);
+    // the cast
+    const cast = [['snaggle', -192, 6], ['cat', -96, -12], ['hero', 0, 18], ['capy', 100, -10], ['drake', 198, 8]];
+    cast.forEach(([id, ox, oy], i) => {
+      const ph = (now * .9 + i * .23) % 1; const hop = ph < .35 ? PIX.snap(Math.sin(ph / .35 * Math.PI) * 18) : 0; const blink = ((now + i) % 3.7) < .12;
+      const spr = PX.friendSpr(id, 0, { hat: d.hats.eq[id] || 'none', skin: d.skins.eq[id], blink, power: d.heroPower, t: now });
+      PIX.oval(ctx, IX + ox, IY + oy, Math.max(9, 18 - hop / 3), 5, 'rgba(10,8,40,.3)');
+      const land = ph >= .35 && ph < .4;
+      PIX.blit(ctx, spr, IX + ox, IY + oy - hop, Object.assign({ flip: ox > 0 }, land ? { sx: 1.08, sy: .92 } : {}));
+    });
+    // fireflies / sparkles over the island
+    for (let i = 0; i < 9; i++) { const a = now * .5 + i * 2.4; const x = IX - 330 + ((i * 83 + now * 14) % 660); const y = IY - 70 - Math.abs(Math.sin(a)) * 60 - (i % 3) * 20; if ((now * 1.3 + i * .31) % 1 < .6) PIX.twinkle(ctx, x, y, (now * 3 + i) % 1 < .3 ? 2 : 1, i % 2 ? '#fff6a8' : '#bdf4ff'); }
   };
 
   // ---------------- title ----------------
   UI.title = function () {
     const el = UI.screen('title', true);
-    el.innerHTML = `<div class="logo"><b>Glymmora</b><span class="tag">The Slime Catching Sky Islands!</span></div>`;
+    el.innerHTML = `<div class="logo"><span class="tag">Catch slimes in the sky!</span></div>`;
+    const lg = el.querySelector('.logo'); let lc = null; try { lc = UI.logoCanvas(); } catch (_) { }
+    if (lc) lg.insertBefore(lc, lg.firstChild); else lg.insertAdjacentHTML('afterbegin', '<b>Glymmora</b>');
     const tap = U.el('div', 'tap'); const b = U.el('button', 'btn huge green', `${U.icon('play')}<span>Play</span>`); tap.appendChild(b); el.appendChild(tap);
     b.onclick = () => {
       G.AU.init(); G.AU.resume(); G.AU.sfx.click(); G.AU.playMusic('title');
@@ -180,7 +210,7 @@
     const d = G.Save.d;
     const m = UI.modal(`<div class="col" style="width:620px;gap:14px">
       <div class="h1">Meet your Hero Slime!</div>
-      <canvas id="intro-cv" width="300" height="260" style="width:240px;height:208px"></canvas>
+      <canvas id="intro-cv" width="300" height="300" style="width:208px;height:208px"></canvas>
       <div class="row"><input class="nameinp" id="intro-name" maxlength="16" value="${U.esc(d.heroName)}"><button class="btn lav sq" data-a="dice">${U.icon('dice')}</button></div>
       <div class="row" style="gap:14px"><button class="btn huge green" data-a="go">${U.icon('check')}<span>Go!</span></button></div></div>`, (a, close) => {
       if (a === 'dice') { const n = U.pick(['Bloop', 'Gloopy', 'Squishy', 'Jellybean', 'Wobbles', 'Blueberry', 'Puddles', 'Gumdrop', 'Sir Bounce', 'Mochi', 'Slurpy', 'Dewdrop']); document.getElementById('intro-name').value = n; G.voice.say(n, true); return; }
@@ -275,7 +305,7 @@
     let spicy = false;
     let h = `<div class="lvcard2"><div class="lvl"><div class="h1">${U.esc(L.n)}</div>`;
     h += L.endless ? `<div class="sub">Best: ${d.stats.endlessBest} waves</div>` : UI.stars(rec.stars || 0);
-    h += `<div class="chips"><span class="chip">${U.icon('flag')}${L.endless ? '∞' : L.waves}</span>${traits.map(t => `<span class="chip">${U.icon(t[0])}</span>`).join('')}${L.boss || L.endless ? `<span class="chip" style="color:#7d6bff">${U.icon('crown')}King!</span>` : ''}${plants ? `<span class="chip" style="color:#e0457b">${U.icon('heart')}+${plants * 5}</span>` : ''}</div>`;
+    h += `<div class="chips"><span class="chip">${U.icon('flag')}${L.endless ? '∞' : L.waves}</span>${traits.map(t => `<span class="chip">${U.icon(t[0])}</span>`).join('')}${L.boss || L.endless ? `<span class="chip" style="color:#c9b0ff">${U.icon('crown')}King!</span>` : ''}${plants ? `<span class="chip" style="color:#ff8fb4">${U.icon('heart')}+${plants * 5}</span>` : ''}</div>`;
     h += `<div class="sub">Rare slimes here:</div><div class="chips" id="lv-sp"></div>`;
     if (L.reward && !rec.done) h += `<div class="sub">Win to unlock:</div><div class="chips" id="lv-rw"></div>`;
     h += `</div><div class="lvr"><div class="sub" style="font-weight:700">${U.esc(d.heroName)}'s power:</div><div class="pwgrid" id="lv-pw"></div>`;
@@ -309,7 +339,7 @@
     (R.friends || []).forEach(f => chip(pc(f, 0)));
     (R.spells || []).forEach(k => chip(U.icon(G.SPELLS[k].icon), ''));
     (R.branch || []).forEach(f => { const F = G.FRIENDS[f]; const form = f === 'doodle' ? 2 : F.lv[4][0].form; chip(pc(f, form), 'Lv5'); });
-    (R.kits || []).forEach(k => { const cv = U.canvas(110, 110); const c = cv.getContext('2d'); c.translate(55, 104); c.scale(.42, .42); A.plant(c, k, {}); cv.style.cssText = 'width:52px;height:52px'; chip(cv); });
+    (R.kits || []).forEach(k => { const cv = UI.plantCanvas(k); cv.style.cssText = 'width:52px;height:52px'; chip(cv); });
     (R.hats || []).forEach(hh => chip(pc('hero', 0, { hat: hh, skin: null })));
     if (R.endless) chip(U.icon('infinity'));
     (R.blocks || []).slice(0, 2).forEach(b => { const cv = U.canvas(90, 90); G.Island.blockIcon(cv, b); cv.style.cssText = 'width:44px;height:44px'; chip(cv); });
@@ -326,7 +356,7 @@
     } else if (o.endless) {
       h += `<div class="res"><div class="h1">${o.waves} waves!</div>${o.best ? `<div class="banner gold" style="position:static;animation:none;font-size:40px">NEW BEST!</div>` : ''}<div class="rewards" id="res-rw"></div><div class="row" style="gap:16px"><button class="btn huge white" data-a="map">${U.icon('map')}</button><button class="btn huge green" data-a="replay">${U.icon('rotate')}</button></div></div>`;
     } else {
-      h += `<div class="res"><div class="h1">Oh no! The tree is tired!</div><canvas id="res-cv" width="300" height="220" style="width:200px;height:146px"></canvas>`;
+      h += `<div class="res"><div class="h1">Oh no! The tree is tired!</div><canvas id="res-cv" width="300" height="300" style="width:168px;height:168px"></canvas>`;
       const hintFr = o.hint && G.Battle.TEACH[o.hint] ? G.Battle.TEACH[o.hint].fr.find(f => d.unlocked.friends.indexOf(f) >= 0) : null;
       if (o.hint && G.Battle.TEACH[o.hint]) h += `<div class="hintbox" id="res-hint"><div><b>${U.esc(G.Battle.TEACH[o.hint].txt)}</b> got through!</div></div>`;
       else if (o.goo > 250) h += `<div class="hintbox" id="res-hint"><div>You had <b>${o.goo}</b> goo left! Buy and power up friends.</div></div>`;
@@ -344,20 +374,20 @@
     const addR = (inner, delay) => { const r = U.el('div', 'reward', inner); r.style.animationDelay = (delay || 0) + 's'; rw.appendChild(r); return r; };
     let dl = .4;
     if (rw) {
-      if (o.gems) addR(`${U.icon('gem', 'gem')}<span>+${o.gems}</span>`, dl += .15).querySelector('svg').style.color = '#2f8fe6';
-      if (o.caps) addR(`${U.icon('capsule')}<span>+${o.caps}</span>`, dl += .15).querySelector('svg').style.color = '#2f86d6';
-      if (o.firstSpicy) addR(`${U.icon('chili')}<span>Spicy!</span>`, dl += .15).querySelector('svg').style.color = '#ff4d4d';
+      if (o.gems) addR(`${U.icon('gem', 'gem')}<span>+${o.gems}</span>`, dl += .15).querySelector('svg').style.color = '#5ad8ff';
+      if (o.caps) addR(`${U.icon('capsule')}<span>+${o.caps}</span>`, dl += .15).querySelector('svg').style.color = '#3fb0f2';
+      if (o.firstSpicy) addR(`${U.icon('chili')}<span>Spicy!</span>`, dl += .15).querySelector('svg').style.color = '#ff5a3a';
       if (o.rankUp) { const r = addR('', dl += .15); const cv = U.canvas(156, 156); UI.portrait(cv, 'hero', 0, { scale: 1.3, y: 146 }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Rank ${o.rankUp}!</span>`); }
       (o.caught || []).forEach(sp => { const r = addR('', dl += .15); r.appendChild(UI.rareCanvas(156, sp)); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">${U.esc(G.SP[sp].n)}</span>`); });
       (o.unlocks || []).forEach(u => {
-        const r = addR('', dl += .15); r.style.background = '#fff8d8';
+        const r = addR('', dl += .15); r.classList.add('unl');
         if (u.k === 'friend' && u.id === 'doodle' && !G.Doodle.list().length) { r.innerHTML = `<svg class="ic" style="width:80px;height:80px;color:#ff7eb6"><use href="#i-crayon"/></svg><span style="font-size:18px">Draw me!</span>`; }
         else if (u.k === 'friend') { const cv = U.canvas(156, 156); UI.portrait(cv, u.id, 0, { scale: 1.3, y: 146 }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span>NEW!</span>`); }
         else if (u.k === 'branch') { const F = G.FRIENDS[u.id]; const cv = U.canvas(156, 156); UI.portrait(cv, u.id, u.id === 'doodle' ? 2 : F.lv[4][0].form, { scale: 1.2, y: 146 }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Lv5!</span>`); }
         else if (u.k === 'hat') { const cv = U.canvas(156, 156); UI.portrait(cv, 'hero', 0, { scale: 1.3, y: 146, hat: u.id, skin: null }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Hat!</span>`); }
         else if (u.k === 'spell') { r.innerHTML = `${U.icon(G.SPELLS[u.id].icon)}<span>NEW!</span>`; }
         else if (u.k === 'block') { const cv = U.canvas(120, 120); G.Island.blockIcon(cv, u.id); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Block</span>`); }
-        else if (u.k === 'kit') { const cv = U.canvas(140, 140); const c = cv.getContext('2d'); c.translate(70, 132); c.scale(.55, .55); A.plant(c, u.id, {}); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Kit!</span>`); }
+        else if (u.k === 'kit') { r.appendChild(UI.plantCanvas(u.id)); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Kit!</span>`); }
         else if (u.k === 'endless') { r.innerHTML = `${U.icon('infinity')}<span>Endless!</span>`; }
       });
     }
@@ -368,7 +398,7 @@
       G.voice.say(`You win! ${o.stars} star${o.stars > 1 ? 's' : ''}!` + (fr.length ? ` New friend${fr.length > 1 ? 's' : ''}: ${fr.join(' and ')}!` : '') + (br.length ? ` ${br.join(' and ')} can now power up to level 5!` : '') + (o.rankUp ? ` ${d.heroName} is now Hero Rank ${o.rankUp}, and starts battles stronger!` : '') + (o.caught.length ? ` You caught ${o.caught.length} rare slime${o.caught.length > 1 ? 's' : ''}!` : ''));
     } else if (o.endless) G.voice.say(`You survived ${o.waves} waves!` + (o.best ? ' That is a new record!' : ''));
     else {
-      const cv = m.el.querySelector('#res-cv'); if (cv) { const c = cv.getContext('2d'); c.translate(150, 210); c.scale(.9, .9); A.plant(c, o.L.isl != null ? G.ISLANDS[o.L.isl].plant : 'cherry', { health: .2 }); }
+      const cv = m.el.querySelector('#res-cv'); if (cv && G.PXP && G.PXP.plantSpr) { G.PX.drawInto(cv, G.PXP.plantSpr(o.L.isl != null ? G.ISLANDS[o.L.isl].plant : 'cherry', { health: .2 }), { square: true, pad: 3 }); }
       const hb = m.el.querySelector('#res-hint'); if (hb && o._hintFr) { const cv = U.canvas(110, 110); UI.portrait(cv, o._hintFr, 0, { scale: .9, y: 102 }); cv.style.cssText = 'width:56px;height:56px'; hb.insertBefore(cv, hb.firstChild); }
       const tip = o.hint && G.Battle.TEACH[o.hint] ? ' Tip: ' + G.Battle.TEACH[o.hint].say : o.goo > 250 ? ` Tip: you still had ${o.goo} goo! Spend it on friends and power ups.` : ' Tip: power up your friends and use your spells!';
       G.voice.say((o.canRevive ? 'Oh no! Solve three math problems in a row to revive your tree!' : 'Oh no! Try again!') + tip);
@@ -377,7 +407,7 @@
   UI.reviveChain = function (n, o) {
     G.Math.ask({
       title: 'Revive!', progress: `${'♥'.repeat(n)}${'♡'.repeat(3 - n)}`, bonus: -1,
-      icon: c => { c.translate(0, -40); A.heart(c, 0, 0, 24, '#ff6b9a'); },
+      icon: 'heart',
       onDone: ok => {
         if (!ok) { o.canRevive = false; G.Battle.s.revived = true; UI.results(o); return; }
         if (n >= 2) { G.Battle.revive(); G.voice.say('Revived! You can do it!'); return; }
@@ -471,8 +501,9 @@
     big.style.cursor = 'pointer'; big.onclick = () => { const seen = F.forms.map((n, i) => i).filter(i => d.forms[id + i] || i === 0); const k = seen.indexOf(UI._fdForm); UI._fdForm = seen[(k + 1) % seen.length]; G.AU.sfx.tok(); redraw(); G.voice.say(F.forms[UI._fdForm]); };
     const hats = m.el.querySelector('#fd-hats');
     d.hats.own.forEach(hid => {
-      const t = U.el('div', 'dthumb' + ((d.hats.eq[id] || 'none') === hid ? ' sel' : '')); const hc = U.canvas(168, 168); const c = hc.getContext('2d'); c.translate(84, 110); c.scale(2.4, 2.4); if (hid === 'none') { c.beginPath(); c.arc(0, -10, 14, 0, 7); c.moveTo(-10, 0); c.lineTo(10, -20); c.lineWidth = 3; c.strokeStyle = '#c3d3e6'; c.stroke(); } else A.hat(c, hid, 0);
-      t.appendChild(hc); hc.style.cssText = 'width:100%;height:100%';
+      const t = U.el('div', 'dthumb' + ((d.hats.eq[id] || 'none') === hid ? ' sel' : ''));
+      if (hid === 'none') t.innerHTML = `<svg class="ic" style="width:100%;height:100%;padding:18px;color:#5a6aa0"><use href="#i-close"/></svg>`;
+      else { const hc = UI.sprCanvas(G.PX.hatSpr(hid), { pad: 2 }); hc.style.cssText = 'width:100%;height:100%;padding:8px'; t.appendChild(hc); }
       t.onclick = () => { d.hats.eq[id] = hid; G.Save.save(); G.AU.sfx.tok(); hats.querySelectorAll('.dthumb').forEach(x => x.classList.remove('sel')); t.classList.add('sel'); redraw(); };
       hats.appendChild(t);
     });
@@ -504,7 +535,7 @@
     side.innerHTML = `<div class="h2">Mystery Capsule</div><div class="sub">Tap 3 times to crack!</div><div class="chips" id="lab-odds"></div>`;
     el.appendChild(side);
     const odds = side.querySelector('#lab-odds');
-    [['sn_gold', 'snaggle']].forEach(([sid, f]) => { const ch = U.el('span', 'chip'); const pc = U.canvas(120, 120); UI.portrait(pc, f, 0, { scale: 1, y: 112, skin: sid, hat: 'none' }); pc.style.cssText = 'width:60px;height:60px'; ch.appendChild(pc); ch.insertAdjacentHTML('beforeend', `<span style="color:#c48f00">1 in 24!</span>`); odds.appendChild(ch); });
+    [['sn_gold', 'snaggle']].forEach(([sid, f]) => { const ch = U.el('span', 'chip'); const pc = U.canvas(120, 120); UI.portrait(pc, f, 0, { scale: 1, y: 112, skin: sid, hat: 'none' }); pc.style.cssText = 'width:60px;height:60px'; ch.appendChild(pc); ch.insertAdjacentHTML('beforeend', `<span style="color:#ffd84a">1 in 24!</span>`); odds.appendChild(ch); });
     side.appendChild(UI.speak('Mystery capsules have hats and colors for your friends. The super rare Golden Stitch Snaggle is in one of every 24 capsules!'));
     UI.labSt = { cracks: 0, state: 'idle', t: 0, col: U.pick(['#7fd6ff', '#ff9fcb', '#b9a2ff', '#8ff0c0', '#ffe27a']), shake: 0, prize: null };
     cv.onclick = () => UI.labTap();
@@ -542,7 +573,7 @@
       const pc = U.canvas(240, 240);
       if (p.k === 'hat') UI.portrait(pc, 'hero', 0, { scale: 2.1, y: 228, hat: p.id, skin: null });
       else if (p.k === 'skin') UI.portrait(pc, G.SKIN[p.id].f, 0, { scale: 1.9, y: 228, skin: p.id, hat: 'none' });
-      else { const c = pc.getContext('2d'); c.translate(120, 120); c.scale(3, 3); A.like(c, 'coin'); }
+      else G.PX.drawInto(pc, G.PX.likeSpr('coin'), { square: true, pad: 4 });
       pc.style.cssText = 'width:160px;height:160px'; box.appendChild(pc);
       box.insertAdjacentHTML('beforeend', `<div class="h2" style="font-size:24px">${U.esc(name)}</div>${dup ? `<div class="sub">Already have it! +${10 * p.rar} ${U.icon('gem')}</div>` : (p.k !== 'gems' ? `<div class="sub">Put it on in the Slime-dex!</div>` : '')}`);
       G.voice.say((p.rar >= 4 ? 'WOW! Ultra rare! ' : p.rar >= 3 ? 'Super rare! ' : '') + name + '!' + (dup ? ' You already have it, so you get gems instead!' : ''));
