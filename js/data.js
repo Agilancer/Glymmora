@@ -274,7 +274,12 @@
       if (t < 8 && !mods.rocky && !mods.ghost) { const r = rng(); if (regOK && r < .22 && t <= 5) mods.regrow = 1; else if (hopOK && r < .4) mods.hop = 1; else if (bubOK && r < .55) mods.bubble = 1; }
       groups.push({ t, n: Math.min(n, L.endless ? 140 : 70), gap: gap * gapX, at, mods });
     };
-    if (L.endless && w % 10 === 9) { // a King every 10 waves in Endless
+    if (L.endless && w === 9) { // wave 10: a Mega Gloop stampede as a warm-up boss
+      add(7, 3, 2.2, 2, {});
+      const esc = Math.min(5, tmax); add(esc, Math.max(4, Math.round(budget * 0.3 / G.rbe(esc))), 1.2, 0, {});
+      return groups;
+    }
+    if (L.endless && w % 10 === 9) { // then a King every 10 waves in Endless
       add(8, 1 + Math.floor(w / 30), 9, 4, {});
       const esc = Math.min(7, tmax); add(esc, Math.max(3, Math.round(budget * 0.35 / G.rbe(esc))), 1.4, 0, rockyOK && rng() < .5 ? { rocky: 1 } : {});
       return groups;

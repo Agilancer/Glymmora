@@ -37,6 +37,7 @@
       const ups = towers.map(f => ({ f, nx: B.nextUp(f) })).filter(u => u.nx).map(u => ({ f: u.f, br: Math.floor(Math.random() * u.nx.length), cost: u.nx[0].cost }));
       ups.sort((a, b) => a.cost - b.cost);
       const wantNew = towers.length < (o.maxTowers || 9) && (towers.length < 3 || Math.random() < (o.buyBias || .45) || !ups.length);
+      if (wantNew && !avail.length) break;
       if (wantNew) {
         // need a ghost-seer once ghosts appear
         let pick = U.pick(avail);
@@ -59,7 +60,9 @@
     if (o.friends) d.unlocked.friends = o.friends; if (o.spells) d.unlocked.spells = o.spells;
     G.UI.go('battle', id); const B = G.Battle, s = B.s; s.tut = null;
     let t = 0, ai = 0; const maxT = (o.maxMin || 40) * 60;
+    G.Save.d.seen = { zippy: 1, ghost: 1, rocky: 1, bubble: 1, hop: 1, regrow: 1 };
     while (!s.over && t < maxT) {
+      if (s.show || s.teach || s.teachQ) { document.querySelectorAll('.showcase,.teach').forEach(e => e.remove()); s.show = null; s.teach = null; s.teachQ = null; s.paused = false; }
       if (!s.active) B.startWave();
       B.update(1 / 60); t += 1 / 60; ai += 1 / 60;
       if (ai > .5) { ai = 0; GLYM.ai(o); }

@@ -8,14 +8,14 @@
       levels: {},
       unlocked: { friends: ['capy', 'cat'], spells: ['star'], blocks: ['grass', 'dirt', 'stone', 'plank', 'log', 'leaf', 'glass', 'water', 'sand', 'daisy', 'blue'], kits: [], endless: false },
       dex: {}, forms: {},
-      hats: { own: ['none', 'yuzu', 'daisy'], eq: { capy: 'yuzu', cat: 'none', snaggle: 'none', drake: 'none', hero: 'daisy', doodle: 'none' } },
+      hats: { own: ['none', 'yuzu', 'daisy'], eq: { capy: 'none', cat: 'none', snaggle: 'none', drake: 'none', hero: 'none', doodle: 'none' } },
       skins: { own: [], eq: {} },
-      heroPower: 'none',
+      heroPower: 'none', heroPowerSp: null, seen: {},
       doodles: [], doodleSel: null,
       island: null, kitsBuilt: {},
       settings: { music: true, sfx: true, voice: true, math: 4 },
       stats: { pops: 0, caught: 0, correct: 0, wrong: 0, waves: 0, endlessBest: 0, levelsWon: 0 },
-      tut: { battle: 0, map: false, build: false, doodle: false, capture: false, hero: false },
+      tut: { battle: 0, map: false, build: false, doodle: false, capture: false, hero: false, power: false },
       daily: '', mathLv: 4, seenIntro: false, lastLevel: '1-1'
     };
   };
