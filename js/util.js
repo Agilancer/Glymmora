@@ -15,6 +15,7 @@ window.G = window.G || {};
   U.angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
   U.easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
   U.easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+  U.easeOut = t => 1 - (1 - t) * (1 - t);
   U.easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   U.easeOutElastic = t => t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI / 3)) + 1;
 
@@ -90,15 +91,41 @@ window.G = window.G || {};
       for (const p of pref) { const f = vs.find(v => v.name.indexOf(p) >= 0); if (f) return f; }
       return vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || vs[0];
     },
-    say(text, force) {
-      if (!this.ok) return; if (!force && G.Save && G.Save.d && !G.Save.d.settings.voice) return;
+    // priority queue: 3 = tapped voice button, 2 = instruction (tutorial, math), 1 = reward/event, 0 = flavour.
+    // A line never interrupts a higher-priority line that is still being spoken; it waits (max 7s) or is dropped.
+    q: [], cur: null, uid: 0, tm: null,
+    say(text, force, o) {
+      if (!this.ok || !text) return; if (!force && G.Save && G.Save.d && !G.Save.d.settings.voice) return;
+      o = o || {}; const pri = force ? 3 : (o.pri != null ? o.pri : 1);
+      const busy = this.cur && (Date.now() < this.cur.until);
+      if (busy && !force && (o.wait || this.cur.pri > pri)) {
+        if (pri === 0 && !o.wait) return; // flavour never queues behind something else
+        if (o.tag) this.q = this.q.filter(x => x.tag !== o.tag);
+        this.q.push({ text, pri, tag: o.tag, at: Date.now() }); this.q.sort((a, b) => b.pri - a.pri); if (this.q.length > 3) this.q.length = 3;
+        return;
+      }
+      this.q = this.q.filter(x => x.pri > pri || x.tag === 'math');
+      this.speak(text, pri);
+    },
+    speak(text, pri) {
       try {
         speechSynthesis.cancel();
+        const id = ++this.uid; const est = 900 + text.length * 75;
+        this.cur = { id, pri, until: Date.now() + est };
         const u = new SpeechSynthesisUtterance(text.replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus '));
         if (!this.v) this.v = this.pickVoice(); if (this.v) u.voice = this.v;
-        u.rate = 1.0; u.pitch = 1.15; u.volume = 1; speechSynthesis.speak(u);
-      } catch (e) { }
-    }
+        u.rate = 1.0; u.pitch = 1.15; u.volume = 1;
+        const done = () => { if (!this.cur || this.cur.id !== id) return; this.cur = null; clearTimeout(this.tm); this.next(); };
+        u.onend = done; u.onerror = done;
+        clearTimeout(this.tm); this.tm = setTimeout(done, est + 2500);
+        speechSynthesis.speak(u);
+      } catch (e) { this.cur = null; }
+    },
+    next() {
+      const now = Date.now(); this.q = this.q.filter(x => now - x.at < (x.pri >= 2 ? 15000 : 6000));
+      const n = this.q.shift(); if (n) setTimeout(() => { if (!this.cur) this.speak(n.text, n.pri); else this.q.unshift(n); }, 120);
+    },
+    stop() { this.q = []; this.cur = null; try { speechSynthesis.cancel(); } catch (e) { } }
   };
   if (G.voice.ok) { try { speechSynthesis.onvoiceschanged = () => { G.voice.v = G.voice.pickVoice(); }; } catch (e) { } }
 })(window.G);

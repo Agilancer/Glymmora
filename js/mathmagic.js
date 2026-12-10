@@ -87,6 +87,18 @@
     const say = U.el('div', 'say', U.icon('voice')); say.onclick = () => G.voice.say(q.say, true);
     head.appendChild(say);
     card.appendChild(head);
+    if (opts.big) { // the slime you are catching, big and bouncing
+      const bc = U.canvas(440, 330); bc.className = 'mbig' + (opts.big.shiny ? ' shiny' : ''); card.appendChild(bc);
+      const bx = bc.getContext('2d'); const sp = opts.big.spr; const t0 = performance.now();
+      const loop = (now) => {
+        if (!wrap.isConnected) return; const t = (now - t0) / 1000; bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, 440, 330);
+        const ph = (t * 1.6) % 1, hop = Math.sin(ph * Math.PI) * 26, sq = ph < .1 ? .9 : 1;
+        bx.save(); bx.globalAlpha = .25; bx.fillStyle = '#2b2350'; bx.beginPath(); bx.ellipse(220, 300, 70 - hop, 12, 0, 0, Math.PI * 2); bx.fill(); bx.restore();
+        bx.translate(220, 300 - hop); bx.scale(2.3 / sq, 2.3 * sq); bx.drawImage(sp.cv, -sp.ox, -sp.oy, sp.w, sp.h);
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
     if (M.streak >= 2) card.appendChild(U.el('div', 'streak', `${M.streak} in a row!`));
     if (opts.progress) card.appendChild(U.el('div', 'sub', opts.progress));
     const qe = U.el('div', 'mathq', q.html); card.appendChild(qe);
@@ -102,13 +114,13 @@
         else {
           b.classList.add('wrong'); G.AU.sfx.wrong();
           [...grid.children].forEach((x, j) => { if (q.choices[j] === q.ans) x.classList.add('right'); });
-          G.voice.say('Oops! It was ' + q.ans.replace('/', ' over '));
+          G.voice.say('Oops! It was ' + q.ans.replace('/', ' over '), false, { pri: 2 });
         }
         M.adapt(ok);
         setTimeout(() => { wrap.remove(); M.open = false; opts.onDone && opts.onDone(ok); }, ok ? 650 : 1500);
       };
       grid.appendChild(b);
     });
-    if (G.Save.d.settings.voice && opts.readAloud !== false) setTimeout(() => G.voice.say(q.say), 150);
+    if (G.Save.d.settings.voice && opts.readAloud !== false) setTimeout(() => G.voice.say(q.say, false, { pri: 2, wait: true, tag: 'math' }), 150);
   };
 })(window.G);

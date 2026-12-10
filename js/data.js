@@ -197,9 +197,9 @@
 
   // ---------------- spells ----------------
   G.SPELLS = {
-    star: { n: 'Star Shower', cd: 38, cls: 'sp-star', icon: 'star', say: 'Star Shower! Solve the math to rain stars on every slime!' },
-    freeze: { n: 'Freeze Flurry', cd: 42, cls: 'sp-freeze', icon: 'snow', say: 'Freeze Flurry! Solve the math to freeze every slime!' },
-    rain: { n: 'Goo Rain', cd: 55, cls: 'sp-rain', icon: 'rain', say: 'Goo Rain! Solve the math to make it rain goo!' }
+    star: { n: 'Star Shower', cd: 45, cls: 'sp-star', icon: 'star', say: 'Star Shower! Solve the math to rain stars on every slime!' },
+    freeze: { n: 'Freeze Flurry', cd: 50, cls: 'sp-freeze', icon: 'snow', say: 'Freeze Flurry! Solve the math to freeze every slime!' },
+    rain: { n: 'Goo Rain', cd: 60, cls: 'sp-rain', icon: 'rain', say: 'Goo Rain! Tap it when it is ready to make it rain goo!' }
   };
 
   // ---------------- islands, layouts, levels ----------------
@@ -221,31 +221,42 @@
   };
   G.mirror = L => ({ pts: L.pts.map(p => [1040 - p[0], p[1]]), bridges: L.bridges });
   const lv = (id, isl, lay, mir, waves, diff, extra) => Object.assign({ id, isl, lay, mir, waves, diff, traits: [], boss: 0 }, extra || {});
+  // Every level brings something new: a friend, spell, power-up tier, plant kit or slime type.
+  // Islands each add one new slime trait: Capy Springs = bubble, Crystal Cove = hopper, Dragon Peaks = sprout (regrows).
+  const T2 = ['zippy', 'ghost', 'rocky', 'bubble'], T3 = T2.concat(['hop']), T4 = T3.concat(['regrow']);
   G.LEVELS = [
-    lv('1-1', 0, 'A', 0, 10, 0.8, { n: 'Sunny Path', reward: { friends: ['snaggle', 'doodle'], spells: ['freeze'], blocks: ['brick', 'lantern'] } }),
-    lv('1-2', 0, 'B', 0, 12, 0.95, { n: 'Petal Pass', traits: ['zippy'], reward: { friends: ['drake'], blocks: ['pinkwool', 'tulip'] } }),
-    lv('1-3', 0, 'C', 0, 14, 1.05, { n: 'Daisy Spiral', traits: ['zippy', 'ghost'], ghostFrom: 6, reward: { spells: ['rain'], blocks: ['cherryleaf', 'mushroom'] } }),
-    lv('1-4', 0, 'D', 0, 15, 1.15, { n: 'Two Bridges', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 5, rockyFrom: 6, boss: 1, reward: { kits: ['cherry'], endless: true, blocks: ['lavwool'] } }),
-    lv('2-1', 1, 'E', 0, 15, 1.4, { n: 'Steamy Switchbacks', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 4, rockyFrom: 5, reward: { blocks: ['bamboo', 'paper'] } }),
-    lv('2-2', 1, 'A', 1, 16, 1.52, { n: 'Yuzu Grove', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 3, rockyFrom: 4, reward: { blocks: ['snow', 'ice'] } }),
-    lv('2-3', 1, 'F', 0, 18, 1.65, { n: 'Hot Spring Cross', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 3, rockyFrom: 3, reward: { blocks: ['lamp', 'sunflower'] } }),
-    lv('2-4', 1, 'C', 1, 20, 1.8, { n: 'Bonsai Summit', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 2, rockyFrom: 3, boss: 1, reward: { kits: ['bonsai'], blocks: ['crystal'] } }),
-    lv('3-1', 2, 'B', 1, 18, 1.97, { n: 'Glitter Steps', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 2, rockyFrom: 2, reward: { blocks: ['gold', 'glowshroom'] } }),
-    lv('3-2', 2, 'G', 0, 18, 2.07, { n: 'Crystal Dash', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 2, rockyFrom: 2, reward: { blocks: ['obsidian'] } }),
-    lv('3-3', 2, 'D', 1, 20, 2.17, { n: 'Geode Bridges', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 1, rockyFrom: 2, reward: { blocks: ['mintwool'] } }),
-    lv('3-4', 2, 'H', 0, 22, 2.3, { n: 'Orchid Lagoon', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 1, rockyFrom: 1, boss: 1, reward: { kits: ['orchid'], blocks: ['lava'] } }),
-    lv('4-1', 3, 'F', 1, 20, 2.48, { n: 'Ember Trail', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 1, rockyFrom: 1, reward: { blocks: ['basalt'] } }),
-    lv('4-2', 3, 'G', 1, 22, 2.6, { n: 'Dragon Stairs', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 1, rockyFrom: 1, boss: 1, reward: { blocks: ['rainbow'] } }),
-    lv('4-3', 3, 'H', 1, 24, 2.72, { n: 'Thunder Ridge', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 1, rockyFrom: 1, reward: { blocks: ['star'] } }),
-    lv('4-4', 3, 'E', 1, 25, 2.85, { n: 'Wisteria Crown', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 1, rockyFrom: 1, boss: 2, reward: { kits: ['wisteria'] } })
+    lv('1-1', 0, 'A', 0, 10, 0.8, { n: 'Sunny Path', reward: { friends: ['snaggle'], blocks: ['brick', 'lantern'] } }),
+    lv('1-2', 0, 'B', 0, 12, 1.12, { n: 'Petal Pass', traits: ['zippy', 'ghost'], ghostFrom: 7, reward: { friends: ['doodle'], spells: ['freeze'], kits: ['sunflowers'], blocks: ['pinkwool', 'tulip'] } }),
+    lv('1-3', 0, 'C', 0, 14, 1.12, { n: 'Daisy Spiral', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 5, rockyFrom: 7, reward: { kits: ['cherry'], blocks: ['cherryleaf', 'mushroom'] } }),
+    lv('1-4', 0, 'D', 0, 15, 1.2, { n: 'Two Bridges', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 4, rockyFrom: 5, boss: 1, reward: { friends: ['drake'], endless: true, blocks: ['lavwool'] } }),
+    lv('2-1', 1, 'E', 0, 15, 1.4, { n: 'Steamy Switchbacks', traits: T2, ghostFrom: 4, rockyFrom: 5, bubbleFrom: 4, reward: { spells: ['rain'], blocks: ['bamboo', 'paper'] } }),
+    lv('2-2', 1, 'A', 1, 16, 1.52, { n: 'Yuzu Grove', traits: T2, ghostFrom: 3, rockyFrom: 4, bubbleFrom: 2, reward: { branch: ['capy'], kits: ['hydrangea'], blocks: ['snow', 'ice'] } }),
+    lv('2-3', 1, 'F', 0, 18, 1.65, { n: 'Hot Spring Cross', traits: T2, ghostFrom: 3, rockyFrom: 3, bubbleFrom: 2, reward: { branch: ['cat'], blocks: ['lamp', 'sunflower'] } }),
+    lv('2-4', 1, 'C', 1, 20, 1.8, { n: 'Bonsai Summit', traits: T2, ghostFrom: 2, rockyFrom: 3, bubbleFrom: 2, boss: 1, reward: { kits: ['bonsai'], blocks: ['crystal'] } }),
+    lv('3-1', 2, 'B', 1, 18, 1.97, { n: 'Glitter Steps', traits: T3, ghostFrom: 2, rockyFrom: 2, bubbleFrom: 3, hopFrom: 4, reward: { kits: ['succulent'], blocks: ['gold', 'glowshroom'] } }),
+    lv('3-2', 2, 'G', 0, 18, 2.07, { n: 'Crystal Dash', traits: T3, ghostFrom: 2, rockyFrom: 2, bubbleFrom: 2, hopFrom: 2, reward: { branch: ['snaggle'], blocks: ['obsidian'] } }),
+    lv('3-3', 2, 'D', 1, 20, 2.17, { n: 'Geode Bridges', traits: T3, ghostFrom: 1, rockyFrom: 2, bubbleFrom: 2, hopFrom: 2, reward: { kits: ['orchid'], blocks: ['mintwool'] } }),
+    lv('3-4', 2, 'H', 0, 22, 2.3, { n: 'Orchid Lagoon', traits: T3, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 2, boss: 1, reward: { branch: ['drake'], blocks: ['lava'] } }),
+    lv('4-1', 3, 'F', 1, 20, 2.48, { n: 'Ember Trail', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 4, reward: { kits: ['lily'], blocks: ['basalt'] } }),
+    lv('4-2', 3, 'G', 1, 22, 2.6, { n: 'Dragon Stairs', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 2, boss: 1, reward: { branch: ['doodle'], blocks: ['rainbow'] } }),
+    lv('4-3', 3, 'H', 1, 24, 2.72, { n: 'Thunder Ridge', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 2, reward: { blocks: ['star'], hats: ['viking'] } }),
+    lv('4-4', 3, 'E', 1, 25, 2.85, { n: 'Wisteria Crown', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 1, boss: 2, reward: { kits: ['wisteria'], hats: ['halo'] } })
   ];
   G.LV = {}; G.LEVELS.forEach((l, i) => { l.idx = i; G.LV[l.id] = l; });
-  G.ENDLESS = lv('endless', 0, 'C', 0, 999, 1.0, { n: 'Sky Stampede', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 6, rockyFrom: 8, endless: true });
+  G.ENDLESS = lv('endless', 0, 'C', 0, 999, 1.0, { n: 'Sky Stampede', traits: ['zippy', 'ghost', 'rocky', 'bubble', 'hop', 'regrow'], ghostFrom: 6, rockyFrom: 8, bubbleFrom: 12, hopFrom: 16, regrowFrom: 22, endless: true });
+  // Lv5 (the A/B choice) for each friend opens on a later island
+  G.BRANCH_AT = { capy: '2-2', cat: '2-3', snaggle: '3-2', drake: '3-4', doodle: '4-2' };
+  G.branchOpen = id => { const L = G.BRANCH_AT[id]; if (!L) return true; const r = G.Save.d.levels[L]; return !!(r && r.done); };
+  // Hero Rank = levels won; the hero starts each battle a little stronger
+  G.heroRank = () => { const lv = G.Save.d.levels; return Object.keys(lv).filter(k => lv[k] && lv[k].done).length; };
+  G.heroStartLv = () => Math.min(5, 1 + Math.floor(G.heroRank() / 3));
+  G.kitsForIsland = isl => Object.keys(G.Save.d.kitsBuilt || {}).filter(k => G.KITS[k] && G.KITS[k].isl === isl && G.Save.d.kitsBuilt[k]).length;
+  G.kitLevel = kind => { const L = G.LEVELS.find(l => l.reward && (l.reward.kits || []).indexOf(kind) >= 0); return L ? L.id : null; };
 
   // ---------------- wave generator ----------------
   G.makeWave = function (L, w, rng) {
     rng = rng || Math.random;
-    let d = L.diff; if (L.endless) d = 0.9 + w * 0.035;
+    let d = L.diff * (L.spicyX || 1); if (L.endless) d = 0.9 + w * 0.035 + Math.max(0, w - 30) * 0.02;
     const W = L.waves; const last = !L.endless && w === W - 1;
     const budget = Math.round((7 + w * 4.2 + w * w * 0.42) * d);
     let tmax = Math.min(5, 1 + Math.floor((w + 1) * d * 0.42));
@@ -256,7 +267,18 @@
     const ghostOK = allow('ghost') && w >= (L.ghostFrom || 0);
     const rockyOK = allow('rocky') && w >= (L.rockyFrom || 0);
     const zipOK = allow('zippy') && w >= 2;
-    const add = (t, n, gap, at, mods) => { if (n <= 0) return; groups.push({ t, n: Math.min(n, 70), gap, at, mods: mods || {} }); };
+    const bubOK = allow('bubble') && w >= (L.bubbleFrom || 0), hopOK = allow('hop') && w >= (L.hopFrom || 0), regOK = allow('regrow') && w >= (L.regrowFrom || 0);
+    const gapX = L.endless ? Math.max(0.45, 1 - Math.max(0, w - 20) * 0.012) : 1;
+    const add = (t, n, gap, at, mods) => {
+      if (n <= 0) return; mods = mods || {};
+      if (t < 8 && !mods.rocky && !mods.ghost) { const r = rng(); if (regOK && r < .22 && t <= 5) mods.regrow = 1; else if (hopOK && r < .4) mods.hop = 1; else if (bubOK && r < .55) mods.bubble = 1; }
+      groups.push({ t, n: Math.min(n, L.endless ? 140 : 70), gap: gap * gapX, at, mods });
+    };
+    if (L.endless && w % 10 === 9) { // a King every 10 waves in Endless
+      add(8, 1 + Math.floor(w / 30), 9, 4, {});
+      const esc = Math.min(7, tmax); add(esc, Math.max(3, Math.round(budget * 0.35 / G.rbe(esc))), 1.4, 0, rockyOK && rng() < .5 ? { rocky: 1 } : {});
+      return groups;
+    }
     const pat = L.endless ? Math.floor(rng() * 4) : (w % 4);
     if (last && L.boss) {
       add(8, L.boss, 9, 4, {});
@@ -327,16 +349,27 @@
     { id: 'cherry', n: 'Cherry Blossom Kit', prop: 'kit_cherry', kit: 1 },
     { id: 'bonsai', n: 'Bonsai Kit', prop: 'kit_bonsai', kit: 1 },
     { id: 'orchid', n: 'Orchid Kit', prop: 'kit_orchid', kit: 1 },
-    { id: 'wisteria', n: 'Wisteria Kit', prop: 'kit_wisteria', kit: 1 }
+    { id: 'wisteria', n: 'Wisteria Kit', prop: 'kit_wisteria', kit: 1 },
+    { id: 'sunflowers', n: 'Sunflower Kit', prop: 'kit_sunflowers', kit: 1 },
+    { id: 'hydrangea', n: 'Hydrangea Kit', prop: 'kit_hydrangea', kit: 1 },
+    { id: 'succulent', n: 'Succulent Kit', prop: 'kit_succulent', kit: 1 },
+    { id: 'lily', n: 'Lily Pond Kit', prop: 'kit_lily', kit: 1 }
   ];
   G.BLOCK = {}; G.BLOCKS.forEach((b, i) => { b.code = i + 1; G.BLOCK[b.id] = b; });
   G.BLOCK_PRICE = { brick: 30, lantern: 40, pinkwool: 25, tulip: 25, cherryleaf: 40, mushroom: 30, lavwool: 25, bamboo: 40, paper: 35, snow: 30, ice: 40, lamp: 50, sunflower: 35, crystal: 60, gold: 80, glowshroom: 50, obsidian: 60, mintwool: 25, lava: 80, basalt: 40, rainbow: 120, star: 100 };
 
   // ---------------- botanical kits ----------------
+  // pots/blooms: colour choices (first = classic look). Kits without pots grow on a grassy mound.
+  const POTS = ['#3f7fd0', '#ff9fcb', '#ffffff', '#e8875a'];
   G.KITS = {
-    cherry: { n: 'Cherry Blossom Tree', steps: 7, isl: 0 },
-    bonsai: { n: 'Bonsai Tree', steps: 7, isl: 1 },
-    orchid: { n: 'Blue Orchid', steps: 7, isl: 2 },
-    wisteria: { n: 'Wisteria Tree', steps: 7, isl: 3 }
+    cherry: { n: 'Cherry Blossom Tree', isl: 0, blooms: ['#ffc2dc', '#ffffff', '#d9c2ff', '#ffb3a8'] },
+    sunflowers: { n: 'Sunny Sunflowers', isl: 0, pots: ['#e8875a', '#3f7fd0', '#ffffff', '#ff9fcb'], blooms: ['#ffd23f', '#ff9a3d', '#ff6b6b', '#fff4d6'] },
+    bonsai: { n: 'Bonsai Tree', isl: 1, pots: POTS, blooms: ['#4fae5a', '#ff8a4d', '#9be37a', '#ffb3d1'] },
+    hydrangea: { n: 'Blue Hydrangea', isl: 1, pots: ['#ffffff', '#3f7fd0', '#e8875a', '#ff9fcb'], blooms: ['#5f9ff0', '#ff9fcb', '#b38cff', '#f4f7ff'] },
+    succulent: { n: 'Succulent Garden', isl: 2, pots: ['#e8875a', '#ffffff', '#3f7fd0', '#7d8aa8'], blooms: ['#7fc8a0', '#6fb7c9', '#b39ad8', '#a8d86a'] },
+    orchid: { n: 'Blue Orchid', isl: 2, pots: ['#ffffff', '#3f7fd0', '#ff9fcb', '#2b2f6b'], blooms: ['#6f8cff', '#ff7eb6', '#f4f0ff', '#b38cff'] },
+    lily: { n: 'Lily Pond', isl: 3, pots: ['#9aa3b0', '#e8875a', '#3f7fd0', '#ffffff'], blooms: ['#7fb8ff', '#ff9fcb', '#ffffff', '#ffe066'] },
+    wisteria: { n: 'Wisteria Tree', isl: 3, blooms: ['#a98bf5', '#7fb8ff', '#ffffff', '#ff9fcb'] }
   };
+
 })(window.G);

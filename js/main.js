@@ -3,13 +3,14 @@
   const U = G.U, A = G.Art;
   const M = G.main = { scale: 1, pr: 1, last: 0, acc: 0, input: { down: false, onCanvas: false, fromCard: false } };
   const stage = document.getElementById('stage'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const fxcv = document.getElementById('fxcv'); const PS = G.Pix.S;
 
   M.fit = function () {
     const w = window.innerWidth, h = window.innerHeight;
     const s = Math.min(w / 1280, h / 720); M.scale = s;
     stage.style.transform = `translate(${(w - 1280 * s) / 2}px,${(h - 720 * s) / 2}px) scale(${s})`;
-    const pr = Math.min(2, Math.max(1, s * (window.devicePixelRatio || 1)));
-    if (Math.abs(pr - M.pr) > .05 || cv.width !== Math.round(1280 * pr)) { M.pr = pr; cv.width = Math.round(1280 * pr); cv.height = Math.round(720 * pr); A.setPR(pr); }
+    // the world is pixel art: a 427x240 buffer scaled up with crisp pixels (see css #cv)
+    if (cv.width !== G.Pix.W) { cv.width = G.Pix.W; cv.height = G.Pix.H; }
     const portrait = h > w * 1.05 && w < 900;
     document.getElementById('rotate').classList.toggle('on', portrait);
   };
@@ -20,7 +21,7 @@
   M.frame = function (t) {
     requestAnimationFrame(M.frame);
     const now = t / 1000; let dt = Math.min(.1, now - (M.last || now)); M.last = now;
-    ctx.setTransform(M.pr, 0, 0, M.pr, 0, 0);
+    ctx.setTransform(1 / PS, 0, 0, 1 / PS, 0, 0); ctx.imageSmoothingEnabled = false;
     const cur = G.UI.cur;
     try {
       if (cur === 'battle' && G.Battle.s) {
@@ -31,6 +32,7 @@
       } else if (cur === 'island' && G.Island.s) { G.Island.update(dt); G.Island.draw(ctx, now); }
       else if (cur === 'kit') G.Island.kitDraw(ctx, now, dt);
       else { G.UI.drawBg(ctx, now, dt); if (cur === 'lab') G.UI.labDraw(now, dt); }
+      if (fxcv) { const fc = fxcv.getContext('2d'); fc.setTransform(1 / PS, 0, 0, 1 / PS, 0, 0); fc.imageSmoothingEnabled = false; G.UI.drawFx(now, dt, fc); }
     } catch (e) { if (!M.errShown) { M.errShown = true; console.error(e); } }
   };
 
@@ -73,8 +75,9 @@
   M.boot = async function () {
     G.Save.load();
     M.fit();
-    try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('700 40px Fredoka'), document.fonts.load('500 20px Fredoka')]), new Promise(r => setTimeout(r, 2500))]); } catch (_) { }
+    try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('700 40px "Pixelify Sans"'), document.fonts.load('400 20px "Pixelify Sans"')]), new Promise(r => setTimeout(r, 2500))]); } catch (_) { }
     try { await G.Doodle.preload(); } catch (_) { }
+    if (G.Pix.clearText) G.Pix.clearText();
     G.UI.go('title');
     requestAnimationFrame(M.frame);
     const ld = document.getElementById('loading'); ld.classList.add('done'); setTimeout(() => ld.remove(), 600);

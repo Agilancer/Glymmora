@@ -17,7 +17,7 @@
     if (clear) el.innerHTML = '';
     return el;
   };
-  UI.go = function (name, arg) {
+  UI.go = function (name, arg, opts) {
     const prev = UI.cur;
     document.querySelectorAll('#ui > .modal').forEach(m => m.remove()); G.Math.open = false;
     if (prev === 'battle' && G.Battle.s) G.Battle.stop();
@@ -28,7 +28,7 @@
     switch (name) {
       case 'title': UI.title(); break;
       case 'map': UI.map(); break;
-      case 'battle': G.Save.d.lastLevel = arg; G.Battle.start(arg); break;
+      case 'battle': G.Save.d.lastLevel = arg; G.Battle.start(arg, opts); break;
       case 'island': G.Island.open(); break;
       case 'kit': G.Island.openKit(arg); break;
       case 'doodle': G.Doodle.open(); break;
@@ -90,8 +90,16 @@
     for (const c of UI.clouds) { c.x += c.v * dt; if (c.x > 1400) c.x = -160; A.cloud(ctx, c.x, c.y, c.s, c.a * .7); }
     if (UI.cur === 'title') UI.drawTitle(ctx, now);
     else if (UI.cur === 'map') UI.drawMap(ctx, now);
-    // ui confetti
-    for (const f of UI.fx) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 600 * dt; f.vx *= .99; ctx.save(); ctx.globalAlpha = U.clamp(f.life / f.max * 2, 0, 1); ctx.translate(f.x, f.y); ctx.rotate(f.rot + now * 7); ctx.fillStyle = f.col; ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
+  };
+  // confetti lives on its own canvas above every pop-up
+  UI.drawFx = function (now, dt, ctx) {
+    const cv = ctx.canvas;
+    if (!UI.fx.length) { if (cv._dirty) { ctx.clearRect(0, 0, 1281, 720); cv._dirty = false; } return; }
+    cv._dirty = true; ctx.clearRect(0, 0, 1281, 720);
+    for (const f of UI.fx) { // pixel confetti: 2x1 / 1x2 flakes that flip as they tumble
+      f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 600 * dt; f.vx *= .99; if (f.life < f.max * .25 && Math.random() < .25) continue;
+      const flip = Math.floor(now * 9 + f.rot * 3) % 2; G.Pix.rect(ctx, f.x, f.y, flip ? 6 : 3, flip ? 3 : 6, f.col);
+    }
     UI.fx = UI.fx.filter(f => f.life > 0);
   };
   UI.islandSpr = function (i, locked) {
@@ -204,6 +212,7 @@
       n.style.left = (x - 30) + 'px'; n.style.top = (y - 30) + 'px';
       if (rec.done) n.insertAdjacentHTML('beforeend', `<div class="nstars">${[0, 1, 2].map(k => `<svg class="ic ${k < rec.stars ? 'on' : ''}"><use href="#i-star"/></svg>`).join('')}</div>`);
       if (L.boss && open) n.insertAdjacentHTML('beforeend', `<svg class="ic crown"><use href="#i-crown"/></svg>`);
+      if (rec.spicy) n.insertAdjacentHTML('beforeend', `<svg class="ic chili"><use href="#i-chili"/></svg>`);
       n.onclick = () => { if (!open) { G.AU.sfx.back(); G.voice.say('Win the level before this one first!'); return; } G.AU.sfx.click(); UI.levelCard(L); };
       el.appendChild(n);
     });
@@ -227,27 +236,84 @@
   };
   UI.daily = function (btn) {
     const d = G.Save.d; d.daily = U.today(); const gems = 15 + U.randi(0, 10); d.gems += gems; d.capsules += 1; G.Save.save();
-    G.AU.sfx.gem(); UI.burst(1100, 60, 40); btn.remove(); UI.refreshGems();
-    UI.modal(`<div class="col" style="gap:14px;width:440px"><div class="h1">Daily Gift!</div><div class="rewards"><div class="reward">${U.icon('gem', 'gem')}<span>+${gems}</span></div><div class="reward">${U.icon('capsule')}<span>+1</span></div></div><button class="btn huge green" data-a="ok">${U.icon('check')}</button></div>`, (a, close) => { close(); UI.go('map'); });
-    G.voice.say(`A daily gift! ${gems} gems and a mystery capsule! Come back tomorrow for another one!`);
+    btn.remove(); G.AU.sfx.click();
+    let taps = 0;
+    const m = UI.modal(`<div class="col" style="gap:12px;width:460px"><div class="h1">Daily Gift!</div><div class="giftbox" id="gbox">${U.icon('gift')}</div><div class="sub" id="gsub">Tap the box 3 times!</div><div class="rewards" id="grw" style="display:none"><div class="reward">${U.icon('gem', 'gem')}<span>+${gems}</span></div><div class="reward">${U.icon('capsule', 'cap')}<span>+1</span></div></div><button class="btn huge green" data-a="ok" id="gok" style="display:none">${U.icon('check')}</button></div>`, (a, close) => { close(); });
+    const box = m.el.querySelector('#gbox');
+    G.voice.say('A daily gift! Tap the box to open it!');
+    box.onclick = () => {
+      if (taps >= 3) return; taps++; box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); G.AU.sfx.crackEgg(taps);
+      if (taps === 3) {
+        setTimeout(() => {
+          box.classList.add('pop'); G.AU.sfx.hatch(); G.AU.sfx.gem(); UI.burst(640, 300, 80); UI.refreshGems();
+          m.el.querySelector('#gsub').style.display = 'none'; m.el.querySelector('#grw').style.display = ''; m.el.querySelector('#gok').style.display = '';
+          G.voice.say(`${gems} gems and a mystery capsule! Come back tomorrow for another gift!`);
+        }, 250);
+      }
+    };
+  };
+  UI.powerHint = function (L) { // which copied power helps most on this level
+    const order = { regrow: 'fire', hop: 'frost', bubble: 'bubble', rocky: 'fire', ghost: 'sight', zippy: 'chill' };
+    const tr = (L.traits || []).slice().reverse(); const have = UI.myPowers().map(p => p.power);
+    for (const t of tr) { const p = order[t]; if (p && have.indexOf(p) >= 0) return p; if (t === 'rocky') { for (const q of ['zap', 'frost', 'star']) if (have.indexOf(q) >= 0) return q; } }
+    return null;
+  };
+  UI.myPowers = function () { // one entry per power she can copy, using a caught slime as its face (a named one if possible)
+    const d = G.Save.d; const out = {};
+    G.SPECIES.forEach(S => { const r = d.dex[S.id]; if (!r || !r.n) return; const cur = out[S.power]; if (!cur || (!cur.named && r.name)) out[S.power] = { power: S.power, sp: S.id, named: !!r.name, name: r.name }; });
+    return Object.values(out);
+  };
+  const TRAIT_INFO = {
+    zippy: ['burst', 'Zippy slimes zoom fast! Slow them down.'], ghost: ['eye', 'Ghost slimes hide! Whiskers can see them.'], rocky: ['pick', 'Rocky slimes have shells! Chomps, fire and magic crack them.'],
+    bubble: ['goo', 'Bubble slimes: the first hit just pops the bubble.'], hop: ['up', 'Hopper slimes jump ahead! Freeze them.'], regrow: ['plant', 'Sprout slimes grow back! Pop them fast.']
   };
   UI.levelCard = function (L) {
     const d = G.Save.d; const rec = d.levels[L.id] || {}; const isl = G.ISLANDS[L.isl];
     const sp = L.endless ? G.SPECIES.filter(s => s.isl >= 0).slice(0, 8) : G.SPECIES.filter(s => s.isl === L.isl);
-    const traits = (L.traits || []).map(t => ({ zippy: ['burst', 'Zippy slimes are fast!'], ghost: ['eye', 'Ghost slimes hide! Cats and dragons can see them.'], rocky: ['pick', 'Rocky slimes have shells! Use chomps, fire, or magic.'] }[t]));
-    let h = `<div class="lvcard"><div class="h1">${U.esc(L.n)}</div>`;
-    if (!L.endless) h += UI.stars(rec.stars || 0);
-    else h += `<div class="sub">Best: ${d.stats.endlessBest} waves</div>`;
-    h += `<div class="chips"><span class="chip">${U.icon('flag')}${L.endless ? '∞' : L.waves}</span>${traits.map(t => `<span class="chip">${U.icon(t[0])}</span>`).join('')}${L.boss ? `<span class="chip" style="color:#7d6bff">${U.icon('crown')}King!</span>` : ''}</div>`;
+    const traits = (L.traits || []).map(t => TRAIT_INFO[t]).filter(Boolean);
+    const plants = L.endless ? 0 : G.kitsForIsland(L.isl);
+    let spicy = false;
+    let h = `<div class="lvcard2"><div class="lvl"><div class="h1">${U.esc(L.n)}</div>`;
+    h += L.endless ? `<div class="sub">Best: ${d.stats.endlessBest} waves</div>` : UI.stars(rec.stars || 0);
+    h += `<div class="chips"><span class="chip">${U.icon('flag')}${L.endless ? '∞' : L.waves}</span>${traits.map(t => `<span class="chip">${U.icon(t[0])}</span>`).join('')}${L.boss || L.endless ? `<span class="chip" style="color:#7d6bff">${U.icon('crown')}King!</span>` : ''}${plants ? `<span class="chip" style="color:#e0457b">${U.icon('heart')}+${plants * 5}</span>` : ''}</div>`;
     h += `<div class="sub">Rare slimes here:</div><div class="chips" id="lv-sp"></div>`;
-    if (L.reward && !rec.done && L.reward.friends) h += `<div class="sub">Win to unlock:</div><div class="chips" id="lv-rw"></div>`;
-    h += `<div class="row" style="gap:16px;margin-top:6px"><button class="btn white" data-a="x">${U.icon('back')}</button><button class="btn huge green" data-a="play">${U.icon('play')}<span>Play</span></button></div></div>`;
-    const m = UI.modal(h, (a, close) => { close(); if (a === 'play') { G.AU.sfx.swoosh(); UI.go('battle', L.id); } }, () => { });
+    if (L.reward && !rec.done) h += `<div class="sub">Win to unlock:</div><div class="chips" id="lv-rw"></div>`;
+    h += `</div><div class="lvr"><div class="sub" style="font-weight:700">${U.esc(d.heroName)}'s power:</div><div class="pwgrid" id="lv-pw"></div>`;
+    if (rec.done && !L.endless) h += `<button class="btn white spicy" id="lv-spicy">${U.icon('chili')}<span>Spicy</span></button>`;
+    h += `<div class="row" style="gap:14px;margin-top:auto"><button class="btn white" data-a="x">${U.icon('back')}</button><button class="btn huge green" data-a="play">${U.icon('play')}<span>Play</span></button></div></div></div>`;
+    const m = UI.modal(h, (a, close) => { close(); if (a === 'play') { G.AU.sfx.swoosh(); UI.go('battle', L.id, { spicy }); } }, () => { }, 'wide');
     const box = m.el.querySelector('#lv-sp');
-    sp.forEach(s => { const got = d.dex[s.id] && d.dex[s.id].n; const ch = U.el('span', 'chip'); ch.appendChild(UI.rareCanvas(80, s.id, false, !got)); ch.querySelector('canvas').style.cssText = 'width:44px;height:44px'; if (got) ch.insertAdjacentHTML('beforeend', U.icon('check')); box.appendChild(ch); });
-    const rw = m.el.querySelector('#lv-rw'); if (rw) L.reward.friends.forEach(f => { const ch = U.el('span', 'chip'); const cv = U.canvas(100, 100); UI.portrait(cv, f, 0, { scale: .85, y: 92 }); cv.style.cssText = 'width:50px;height:50px'; ch.appendChild(cv); rw.appendChild(ch); });
-    const say = L.endless ? 'Sky Stampede! Survive as many waves as you can!' : `${L.n}. ${L.waves} waves.` + (traits.length ? ' ' + traits.map(t => t[1]).join(' ') : '') + (L.boss ? ' The King Slime is here!' : '');
+    sp.forEach(s => { const got = d.dex[s.id] && d.dex[s.id].n; const ch = U.el('span', 'chip'); ch.appendChild(UI.rareCanvas(96, s.id, false, !got)); ch.querySelector('canvas').style.cssText = 'width:52px;height:52px'; if (got) ch.insertAdjacentHTML('beforeend', U.icon('check')); box.appendChild(ch); });
+    const rw = m.el.querySelector('#lv-rw'); if (rw) UI.rewardChips(L.reward).forEach(ch => rw.appendChild(ch));
+    // hero power picker
+    const pw = m.el.querySelector('#lv-pw'); const mine = UI.myPowers(); const hint = UI.powerHint(L);
+    const pick = (power, sp2, btn) => { d.heroPower = power; d.heroPowerSp = sp2 || null; G.Save.save(); pw.querySelectorAll('.pwb').forEach(x => x.classList.remove('sel')); btn.classList.add('sel'); G.AU.sfx.evolve(); const P = G.POWERS[power]; G.voice.say(power === 'none' ? 'No power.' : `${d.heroName} copied ${P.n}! ${P.say}`, true); };
+    const none = U.el('button', 'pwb' + (d.heroPower === 'none' ? ' sel' : ''), U.icon('close')); none.onclick = () => pick('none', null, none); pw.appendChild(none);
+    mine.forEach(o => {
+      const P = G.POWERS[o.power]; const b = U.el('button', 'pwb' + (d.heroPower === o.power ? ' sel' : '') + (hint === o.power ? ' hint' : ''));
+      b.style.setProperty('--pc', P.c); b.appendChild(UI.rareCanvas(110, o.sp)); if (o.named) b.insertAdjacentHTML('beforeend', `<svg class="ic nm"><use href="#i-star"/></svg>`);
+      b.onclick = () => pick(o.power, o.sp, b); pw.appendChild(b);
+    });
+    if (!mine.length) pw.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:16px">Catch rare slimes to copy their powers!</div>`);
+    const sb = m.el.querySelector('#lv-spicy');
+    if (sb) sb.onclick = () => { spicy = !spicy; sb.className = 'btn spicy ' + (spicy ? 'red' : 'white'); G.AU.sfx.tok(); if (spicy) G.voice.say('Spicy mode! Faster slimes, less goo, and no revive. Win it for a capsule and a chili on the map!', true); };
+    let say = L.endless ? 'Sky Stampede! Survive as many waves as you can! A King Slime comes every ten waves.' : `${L.n}. ${L.waves} waves.` + (traits.length ? ' ' + traits.map(t => t[1]).join(' ') : '') + (L.boss ? ' The King Slime is here!' : '') + (plants ? ` Your plants give the tree ${plants * 5} extra hearts!` : '');
+    if (hint && d.heroPower !== hint) say += ` Tip: the sparkly power helps here!`;
     G.voice.say(say);
+    if (mine.length && !d.tut.power) { d.tut.power = true; G.Save.save(); setTimeout(() => { const t = pw.querySelector('.pwb.hint') || pw.querySelectorAll('.pwb')[1]; if (t) { t.classList.add('pointme'); G.voice.say(`Tap a slime to give ${d.heroName} its power!`, false, { pri: 2 }); } }, 2200); }
+  };
+  // little reward previews (friends, spells, kits, power-up tiers, blocks, hats)
+  UI.rewardChips = function (R) {
+    const out = []; const chip = (inner, lab) => { const c = U.el('span', 'chip rwc'); if (typeof inner === 'string') c.innerHTML = inner; else c.appendChild(inner); if (lab) c.insertAdjacentHTML('beforeend', `<b>${U.esc(lab)}</b>`); out.push(c); return c; };
+    const pc = (id, form, o) => { const cv = U.canvas(110, 110); UI.portrait(cv, id, form, Object.assign({ scale: .9, y: 102 }, o || {})); cv.style.cssText = 'width:52px;height:52px'; return cv; };
+    (R.friends || []).forEach(f => chip(pc(f, 0)));
+    (R.spells || []).forEach(k => chip(U.icon(G.SPELLS[k].icon), ''));
+    (R.branch || []).forEach(f => { const F = G.FRIENDS[f]; const form = f === 'doodle' ? 2 : F.lv[4][0].form; chip(pc(f, form), 'Lv5'); });
+    (R.kits || []).forEach(k => { const cv = U.canvas(110, 110); const c = cv.getContext('2d'); c.translate(55, 104); c.scale(.42, .42); A.plant(c, k, {}); cv.style.cssText = 'width:52px;height:52px'; chip(cv); });
+    (R.hats || []).forEach(hh => chip(pc('hero', 0, { hat: hh, skin: null })));
+    if (R.endless) chip(U.icon('infinity'));
+    (R.blocks || []).slice(0, 2).forEach(b => { const cv = U.canvas(90, 90); G.Island.blockIcon(cv, b); cv.style.cssText = 'width:44px;height:44px'; chip(cv); });
+    return out;
   };
 
   // ---------------- results ----------------
@@ -261,12 +327,16 @@
       h += `<div class="res"><div class="h1">${o.waves} waves!</div>${o.best ? `<div class="banner gold" style="position:static;animation:none;font-size:40px">NEW BEST!</div>` : ''}<div class="rewards" id="res-rw"></div><div class="row" style="gap:16px"><button class="btn huge white" data-a="map">${U.icon('map')}</button><button class="btn huge green" data-a="replay">${U.icon('rotate')}</button></div></div>`;
     } else {
       h += `<div class="res"><div class="h1">Oh no! The tree is tired!</div><canvas id="res-cv" width="300" height="220" style="width:200px;height:146px"></canvas>`;
+      const hintFr = o.hint && G.Battle.TEACH[o.hint] ? G.Battle.TEACH[o.hint].fr.find(f => d.unlocked.friends.indexOf(f) >= 0) : null;
+      if (o.hint && G.Battle.TEACH[o.hint]) h += `<div class="hintbox" id="res-hint"><div><b>${U.esc(G.Battle.TEACH[o.hint].txt)}</b> got through!</div></div>`;
+      else if (o.goo > 250) h += `<div class="hintbox" id="res-hint"><div>You had <b>${o.goo}</b> goo left! Buy and power up friends.</div></div>`;
+      o._hintFr = hintFr;
       if (o.canRevive) h += `<button class="btn huge pink" data-a="revive">${U.icon('heart')}<span>Revive with Math!</span></button><div class="sub">Get 3 right in a row</div>`;
       h += `<div class="row" style="gap:16px"><button class="btn huge white" data-a="map">${U.icon('map')}</button><button class="btn huge yel" data-a="replay">${U.icon('rotate')}</button></div></div>`;
     }
     const m = UI.modal(h, (a, close) => {
       if (a === 'map') { close(); UI.go('map'); }
-      else if (a === 'replay') { close(); UI.go('battle', o.L.id); }
+      else if (a === 'replay') { close(); UI.go('battle', o.L.id, { spicy: o.spicy }); }
       else if (a === 'next') { close(); UI.levelCard(G.LEVELS[o.L.idx + 1]); }
       else if (a === 'revive') { close(); UI.reviveChain(0, o); }
     });
@@ -275,11 +345,16 @@
     let dl = .4;
     if (rw) {
       if (o.gems) addR(`${U.icon('gem', 'gem')}<span>+${o.gems}</span>`, dl += .15).querySelector('svg').style.color = '#2f8fe6';
-      if (o.caps) addR(`${U.icon('capsule')}<span>+${o.caps}</span>`, dl += .15).querySelector('svg').style.color = '#7fd6ff';
+      if (o.caps) addR(`${U.icon('capsule')}<span>+${o.caps}</span>`, dl += .15).querySelector('svg').style.color = '#2f86d6';
+      if (o.firstSpicy) addR(`${U.icon('chili')}<span>Spicy!</span>`, dl += .15).querySelector('svg').style.color = '#ff4d4d';
+      if (o.rankUp) { const r = addR('', dl += .15); const cv = U.canvas(156, 156); UI.portrait(cv, 'hero', 0, { scale: 1.3, y: 146 }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Rank ${o.rankUp}!</span>`); }
       (o.caught || []).forEach(sp => { const r = addR('', dl += .15); r.appendChild(UI.rareCanvas(156, sp)); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">${U.esc(G.SP[sp].n)}</span>`); });
       (o.unlocks || []).forEach(u => {
         const r = addR('', dl += .15); r.style.background = '#fff8d8';
-        if (u.k === 'friend') { const cv = U.canvas(156, 156); UI.portrait(cv, u.id, 0, { scale: 1.3, y: 146 }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span>NEW!</span>`); }
+        if (u.k === 'friend' && u.id === 'doodle' && !G.Doodle.list().length) { r.innerHTML = `<svg class="ic" style="width:80px;height:80px;color:#ff7eb6"><use href="#i-crayon"/></svg><span style="font-size:18px">Draw me!</span>`; }
+        else if (u.k === 'friend') { const cv = U.canvas(156, 156); UI.portrait(cv, u.id, 0, { scale: 1.3, y: 146 }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span>NEW!</span>`); }
+        else if (u.k === 'branch') { const F = G.FRIENDS[u.id]; const cv = U.canvas(156, 156); UI.portrait(cv, u.id, u.id === 'doodle' ? 2 : F.lv[4][0].form, { scale: 1.2, y: 146 }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Lv5!</span>`); }
+        else if (u.k === 'hat') { const cv = U.canvas(156, 156); UI.portrait(cv, 'hero', 0, { scale: 1.3, y: 146, hat: u.id, skin: null }); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Hat!</span>`); }
         else if (u.k === 'spell') { r.innerHTML = `${U.icon(G.SPELLS[u.id].icon)}<span>NEW!</span>`; }
         else if (u.k === 'block') { const cv = U.canvas(120, 120); G.Island.blockIcon(cv, u.id); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Block</span>`); }
         else if (u.k === 'kit') { const cv = U.canvas(140, 140); const c = cv.getContext('2d'); c.translate(70, 132); c.scale(.55, .55); A.plant(c, u.id, {}); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<span style="font-size:16px">Kit!</span>`); }
@@ -289,11 +364,14 @@
     if (o.win) {
       UI.burst(640, 300, 60);
       const fr = (o.unlocks || []).filter(u => u.k === 'friend').map(u => G.FRIENDS[u.id].name);
-      G.voice.say(`You win! ${o.stars} star${o.stars > 1 ? 's' : ''}!` + (fr.length ? ` New friend${fr.length > 1 ? 's' : ''}: ${fr.join(' and ')}!` : '') + (o.caught.length ? ` You caught ${o.caught.length} rare slime${o.caught.length > 1 ? 's' : ''}!` : ''));
+      const br = (o.unlocks || []).filter(u => u.k === 'branch').map(u => G.FRIENDS[u.id].name);
+      G.voice.say(`You win! ${o.stars} star${o.stars > 1 ? 's' : ''}!` + (fr.length ? ` New friend${fr.length > 1 ? 's' : ''}: ${fr.join(' and ')}!` : '') + (br.length ? ` ${br.join(' and ')} can now power up to level 5!` : '') + (o.rankUp ? ` ${d.heroName} is now Hero Rank ${o.rankUp}, and starts battles stronger!` : '') + (o.caught.length ? ` You caught ${o.caught.length} rare slime${o.caught.length > 1 ? 's' : ''}!` : ''));
     } else if (o.endless) G.voice.say(`You survived ${o.waves} waves!` + (o.best ? ' That is a new record!' : ''));
     else {
       const cv = m.el.querySelector('#res-cv'); if (cv) { const c = cv.getContext('2d'); c.translate(150, 210); c.scale(.9, .9); A.plant(c, o.L.isl != null ? G.ISLANDS[o.L.isl].plant : 'cherry', { health: .2 }); }
-      G.voice.say(o.canRevive ? 'Oh no! Solve three math problems in a row to revive your tree!' : 'Oh no! Try again! Tip: power up your friends and use your spells!');
+      const hb = m.el.querySelector('#res-hint'); if (hb && o._hintFr) { const cv = U.canvas(110, 110); UI.portrait(cv, o._hintFr, 0, { scale: .9, y: 102 }); cv.style.cssText = 'width:56px;height:56px'; hb.insertBefore(cv, hb.firstChild); }
+      const tip = o.hint && G.Battle.TEACH[o.hint] ? ' Tip: ' + G.Battle.TEACH[o.hint].say : o.goo > 250 ? ` Tip: you still had ${o.goo} goo! Spend it on friends and power ups.` : ' Tip: power up your friends and use your spells!';
+      G.voice.say((o.canRevive ? 'Oh no! Solve three math problems in a row to revive your tree!' : 'Oh no! Try again!') + tip);
     }
   };
   UI.reviveChain = function (n, o) {
@@ -371,7 +449,7 @@
     const likes = m.el.querySelector('#sd-likes'); s.likes.forEach(l => { const e = U.el('div', 'like'); e.appendChild(UI.likeCanvas(l, 112)); e.appendChild(U.el('span', '', G.LIKES[l])); likes.appendChild(e); });
     m.el.querySelector('.facts').appendChild(UI.speak(`${rec.name || s.n}. Jiggle: ${s.jiggle}. Likes ${s.likes.map(l => G.LIKES[l]).join(', ')}. ${s.line}`));
     document.getElementById('sd-name').addEventListener('pointerdown', e => e.stopPropagation());
-    G.voice.say(`${rec.name || s.n}! ${s.line}`);
+    G.voice.say(`${rec.name || s.n}! ${s.line}`, false, { pri: 0 });
   };
   UI.friendDetail = function (id) {
     const d = G.Save.d; const F = G.FRIENDS[id]; const facts = G.friendFacts[id];
@@ -410,7 +488,7 @@
     }
     m.el.querySelector('.facts').appendChild(UI.speak(`${id === 'hero' ? d.heroName : F.name}. ${F.say} Teeth: ${facts.teeth}. ${facts.line}`));
     const ni = document.getElementById('fd-name'); if (ni) ni.addEventListener('pointerdown', e => e.stopPropagation());
-    G.voice.say(`${id === 'hero' ? d.heroName : F.name}! ${facts.line}`);
+    G.voice.say(`${id === 'hero' ? d.heroName : F.name}! ${facts.line}`, false, { pri: 0 });
   };
 
   // ---------------- Goo Lab (capsules) ----------------
@@ -419,7 +497,7 @@
     el.appendChild(UI.topbar({ back: () => UI.go('map'), title: 'Goo Lab', icon: 'capsule', gems: true }));
     const st = U.el('div', 'labstage'); const cv = U.canvas(1040, 1040); cv.id = 'labcv'; st.appendChild(cv); el.appendChild(st);
     const low = U.el('div', 'lablow');
-    low.innerHTML = `<div class="pill" id="lab-n">${U.icon('capsule', 'gem')}<span>${d.capsules}</span></div><button class="btn yel" id="lab-buy">${U.icon('gem')}<span>60 = </span>${U.icon('capsule')}</button>`;
+    low.innerHTML = `<div class="pill" id="lab-n">${U.icon('capsule', 'gem')}<span>${d.capsules}</span></div><button class="btn yel" id="lab-buy">${U.icon('gem', 'gem')}<span>60 = </span>${U.icon('capsule', 'cap')}</button>`;
     el.appendChild(low);
     const prize = U.el('div', 'card'); prize.id = 'lab-prize'; prize.style.cssText = 'position:absolute;right:60px;top:170px;width:330px;padding:16px;display:none;flex-direction:column;align-items:center;gap:8px;text-align:center'; el.appendChild(prize);
     const side = U.el('div', 'card'); side.style.cssText = 'position:absolute;left:50px;top:170px;width:300px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center';
@@ -477,7 +555,7 @@
     // glow
     const g = c.createRadialGradient(260, 300, 20, 260, 300, 250); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 520, 520);
     if (L.state === 'reveal') {
-      const k = Math.min(1, L.t * 2.5); c.save(); c.translate(260, 300); c.rotate(now * .5); for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(-30, -260); c.lineTo(30, -260); c.closePath(); c.fillStyle = L.prize.rar >= 4 ? 'rgba(255,210,63,.25)' : 'rgba(255,255,255,.35)'; c.fill(); } c.restore();
+      const k = Math.min(1, L.t * 2.5); c.save(); c.translate(260, 300); c.rotate(now * .5); const rg = c.createRadialGradient(0, 0, 10, 0, 0, 225); const rc = L.prize.rar >= 4 ? '255,210,63' : '255,255,255'; rg.addColorStop(0, `rgba(${rc},.5)`); rg.addColorStop(1, `rgba(${rc},0)`); c.fillStyle = rg; for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(-26, -225); c.lineTo(26, -225); c.closePath(); c.fill(); } c.restore();
       c.save(); c.translate(260, 430); c.scale(U.easeOutBack(k) * 2.4, U.easeOutBack(k) * 2.4);
       const p = L.prize; if (p.k === 'hat') A.friend(c, 'hero', 0, { hat: p.id }); else if (p.k === 'skin') A.friend(c, G.SKIN[p.id].f, 0, { skin: p.id }); else { c.translate(0, -40); c.scale(2, 2); A.like(c, 'coin'); }
       c.restore();
@@ -502,7 +580,7 @@
       <div class="row" style="justify-content:space-between"><button class="btn white small" data-a="full">${U.icon('full')}Full screen</button><button class="btn red small" data-a="reset">${U.icon('trash')}Reset</button><button class="btn green" data-a="x">${U.icon('check')}</button></div></div>`;
     UI.modal(h, (a, close) => {
       if (a === 'x') { close(); return; }
-      if (a === 'music' || a === 'sfx' || a === 'voice') { s[a] = !s[a]; G.AU.applyVol(); if (a === 'music' && s.music && !G.AU.mus.name) G.AU.playMusic(UI.cur === 'battle' ? 'battle' : 'title'); }
+      if (a === 'music' || a === 'sfx' || a === 'voice') { s[a] = !s[a]; G.AU.applyVol(); if (a === 'music' && s.music && !G.AU.mus.name) G.AU.playMusic(UI.cur === 'battle' ? G.Battle.musName() : 'title'); }
       else if (a[0] === 'm' && a.length === 2) { s.math = +a[1]; d.mathLv = s.math; G.voice.say('Math level ' + s.math, true); }
       else if (a === 'full') { UI.fullscreen(); }
       else if (a === 'reset') { close(); UI.confirmReset(); return; }

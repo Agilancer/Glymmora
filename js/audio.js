@@ -98,6 +98,10 @@
   S.gem = () => notes([88, 91, 96], { type: 'sine', v: 0.12, d: 0.2, gap: 0.05 });
   S.roar = () => { if (!AU.ok('roar', 0.6)) return; AU.tone({ f: 220, f2: 140, d: 0.35, type: 'sawtooth', v: 0.08, vib: 30, vibAmt: 20, lp: 1200 }); };
   S.ding = () => AU.tone({ f: 1568, d: 0.35, type: 'sine', v: 0.12 });
+  S.rare = (shiny) => {
+    notes([79, 84, 88, 91], { type: 'triangle', v: 0.13, d: 0.25, gap: 0.09 }); AU.tone({ f: mtof(96), d: 0.7, type: 'sine', v: 0.07, delay: 0.36 });
+    if (shiny) for (let i = 0; i < 12; i++) AU.tone({ f: mtof(84 + [0, 4, 7, 11, 12, 16][i % 6] + (i > 5 ? 12 : 0)), d: 0.15, v: 0.05, delay: 0.5 + i * 0.045, type: 'sine' });
+  };
   S.wave = () => { notes([67, 72, 79], { type: 'square', v: 0.05, d: 0.18, gap: 0.09, lp: 2000 }); };
 
   // ---------------- music ----------------
@@ -111,7 +115,7 @@
         [81, 0, 79, 0, 77, 0, 76, 0], [79, 0, 0, 76, 74, 0, 0, 0], [77, 0, 76, 74, 72, 0, 74, 0], [76, 0, 0, 0, 0, 0, 0, 0]]
     },
     battle: {
-      bpm: 116, inst: 'lead', drums: 1,
+      bpm: 116, inst: 'lead', inst2: 'bell', drums: 1,
       ch: [[60, 'M'], [57, 'm'], [53, 'M'], [55, 'M']],
       mel: [
         [72, 0, 76, 79, 76, 0, 74, 72], [69, 0, 72, 76, 74, 72, 69, 0], [65, 69, 72, 77, 76, 0, 72, 0], [74, 0, 71, 67, 69, 71, 74, 0],
@@ -123,6 +127,27 @@
       mel: [
         [69, 72, 76, 72, 81, 76, 72, 76], [77, 72, 69, 72, 77, 81, 77, 72], [79, 74, 71, 74, 79, 83, 79, 74], [76, 71, 68, 71, 76, 0, 76, 0],
         [81, 0, 81, 79, 77, 76, 74, 72], [77, 0, 77, 76, 74, 72, 69, 72], [79, 0, 79, 77, 76, 74, 71, 74], [76, 0, 80, 0, 83, 0, 88, 0]]
+    },
+    battle1: {
+      bpm: 108, inst: 'pluck', inst2: 'lead', drums: 1,
+      ch: [[62, 'M'], [59, 'm'], [55, 'M'], [57, 'M']],
+      mel: [
+        [74, 0, 78, 81, 0, 78, 76, 74], [71, 0, 74, 78, 0, 74, 71, 0], [67, 71, 74, 79, 78, 0, 74, 0], [76, 0, 73, 69, 73, 76, 81, 0],
+        [81, 0, 83, 81, 78, 0, 76, 78], [78, 0, 74, 0, 83, 81, 78, 0], [79, 78, 76, 74, 71, 74, 76, 79], [81, 0, 76, 0, 73, 0, 69, 0]]
+    },
+    battle2: {
+      bpm: 124, inst: 'lead', inst2: 'bell', drums: 1,
+      ch: [[52, 'm'], [48, 'M'], [55, 'M'], [50, 'M']],
+      mel: [
+        [76, 0, 79, 83, 0, 79, 76, 79], [72, 0, 76, 79, 84, 0, 79, 76], [79, 0, 83, 86, 83, 0, 79, 0], [74, 78, 81, 0, 78, 74, 78, 0],
+        [83, 0, 83, 84, 83, 81, 79, 81], [79, 0, 76, 0, 84, 83, 79, 0], [83, 81, 79, 78, 79, 81, 83, 86], [86, 0, 81, 0, 78, 0, 74, 0]]
+    },
+    battle3: {
+      bpm: 120, inst: 'lead', inst2: 'pluck', drums: 1,
+      ch: [[53, 'M'], [50, 'm'], [46, 'M'], [48, 'M']],
+      mel: [
+        [77, 0, 81, 84, 0, 81, 77, 0], [74, 0, 77, 81, 0, 77, 74, 72], [70, 74, 77, 82, 81, 0, 77, 0], [79, 0, 76, 72, 74, 76, 79, 0],
+        [84, 0, 84, 86, 84, 81, 79, 81], [77, 0, 81, 0, 86, 84, 81, 0], [82, 81, 79, 77, 74, 77, 79, 82], [84, 0, 79, 0, 76, 0, 72, 0]]
     },
     cozy: {
       bpm: 92, inst: 'pluck', drums: 0,
@@ -148,12 +173,15 @@
   };
   AU.playStep = function (tr, step, t, st) {
     const nb = tr.mel.length; const bar = Math.floor(step / 8) % nb; const i = step % 8;
+    const partB = tr.inst2 && Math.floor(step / 8 / nb) % 2 === 1; // every other pass: new lead sound + arpeggio
+    const inst = partB ? tr.inst2 : tr.inst;
     const chord = tr.ch[bar % tr.ch.length]; const root = chord[0]; const iv = CH[chord[1]];
     const dest = this.musG; const delay = Math.max(0, t - this.ctx.currentTime);
     const m = tr.mel[bar][i];
+    if (partB && i % 2 === 0) this.tone({ f: mtof(root + 12 + iv[(i / 2) % iv.length]), d: st * 1.4, type: 'sine', v: 0.03, delay, dest });
     if (m) {
-      if (tr.inst === 'bell') { this.tone({ f: mtof(m), d: 1.1, type: 'sine', v: 0.09, delay, dest }); this.tone({ f: mtof(m + 12), d: 0.5, type: 'sine', v: 0.025, delay, dest }); }
-      else if (tr.inst === 'pluck') { this.tone({ f: mtof(m), d: 0.45, type: 'triangle', v: 0.08, delay, dest }); this.tone({ f: mtof(m) * 2, d: 0.15, type: 'sine', v: 0.02, delay, dest }); }
+      if (inst === 'bell') { this.tone({ f: mtof(m), d: 1.1, type: 'sine', v: 0.09, delay, dest }); this.tone({ f: mtof(m + 12), d: 0.5, type: 'sine', v: 0.025, delay, dest }); }
+      else if (inst === 'pluck') { this.tone({ f: mtof(m), d: 0.45, type: 'triangle', v: 0.08, delay, dest }); this.tone({ f: mtof(m) * 2, d: 0.15, type: 'sine', v: 0.02, delay, dest }); }
       else { this.tone({ f: mtof(m), d: st * 1.7, type: 'triangle', v: 0.075, delay, dest, vib: 5.5, vibAmt: 4 }); this.tone({ f: mtof(m), d: st * 1.2, type: 'square', v: 0.012, delay, dest, lp: 1800 }); }
     }
     // pad at bar start

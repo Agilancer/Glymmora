@@ -17,9 +17,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#5bb8f5;font-family:va
 #wrap{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 20%,#a9dcff 0%,#5bb8f5 55%,#3d93dd 100%);overflow:hidden}
 #stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;
  border-radius:6px;box-shadow:0 10px 50px rgba(10,40,100,.35)}
-#cv{position:absolute;left:0;top:0;width:1280px;height:720px;display:block}
+#cv,#fxcv{position:absolute;left:0;top:0;width:1281px;height:720px;display:block;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;image-rendering:pixelated}
+#fxcv{pointer-events:none;z-index:45}
+canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #ui{position:absolute;inset:0;pointer-events:none}
 #ui > *{pointer-events:auto}
+#ui > .scr{pointer-events:none}
 svg.ic{width:1em;height:1em;fill:currentColor;flex:none;vertical-align:middle}
 
 /* ---------- loading & rotate ---------- */
