@@ -81,6 +81,7 @@
     const card = U.el('div', 'card mathcard');
     wrap.appendChild(card); root.appendChild(wrap);
     const q = M.gen(M.level(opts.bonus));
+    M.cur = q; // (read by automated play-tests)
     const head = U.el('div', 'mhead');
     if (opts.icon) { const cv = U.canvas(140, 140); cv.style.width = cv.style.height = '70px'; const c = cv.getContext('2d'); c.translate(70, 120); c.scale(1.2, 1.2); opts.icon(c); head.appendChild(cv); }
     head.appendChild(U.el('span', '', U.esc(opts.title || 'Solve it!')));

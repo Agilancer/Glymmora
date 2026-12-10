@@ -258,7 +258,7 @@
     }
     s.active = true; s.wave++; s.idle = 0;
     if (early) { s.coins += 10 + w; B.text(MAPW - 120, 640, 'Early +' + (10 + w), '#ffd23f'); }
-    if ((s.L.boss && w === s.L.waves - 1) || (s.L.endless && w % 10 === 9)) { G.AU.playMusic('boss'); G.AU.sfx.boss(); B.banner('KING SLIME!', true); setTimeout(() => G.voice.say('Uh oh! The King Slime is coming!'), 200); s.shake = 8; }
+    if ((s.L.boss && w === s.L.waves - 1) || (s.L.endless && w % 10 === 9 && w >= 19)) { G.AU.playMusic('boss'); G.AU.sfx.boss(); B.banner('KING SLIME!', true); setTimeout(() => G.voice.say('Uh oh! The King Slime is coming!'), 200); s.shake = 8; }
     else G.AU.sfx.wave();
     B.updateHUD(true);
   };
@@ -293,8 +293,8 @@
   B.spawnEnemy = function (tier, mods, w, d, parent) {
     const s = B.s; const T = G.TIERS[tier];
     const e = { id: s.nid++, tier, hp: T.hp, mods: Object.assign({}, mods), d: d || 0, x: 0, y: 0, slow: 0, stun: 0, frz: 0, burn: 0, burnDps: 0, burnAcc: 0, w, ph: Math.random() * TAU, alive: true, flash: 0, frzImm: 0, hpX: 1, lastHit: s.time };
-    if (s.L.endless) e.hpX = parent ? parent.hpX : Math.pow(1.045, Math.max(0, s.wave - 25));
-    if (e.hpX > 1 && !T.boss) e.hp = T.hp * e.hpX;
+    if (s.L.endless) e.hpX = parent ? parent.hpX : Math.pow(1.075, Math.max(0, s.wave - 18));
+    if (e.hpX > 1) e.hp = T.hp * (T.boss ? Math.sqrt(e.hpX) : e.hpX);
     if (e.mods.rocky && tier < 8) { e.shell = 2 + tier; e.shellMax = e.shell; }
     if (e.mods.bubble && tier < 8 && !parent) e.bub = 1;
     if (e.mods.hop) e.hopT = 1.5 + Math.random() * 2;
