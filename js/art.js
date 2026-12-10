@@ -66,7 +66,7 @@
   // ---------- palettes ----------
   A.PAL = {
     capy: { fur: '#bd8653', dark: '#8a5a34', snout: '#dcae80', nose: '#4a2d1d' },
-    capy_pink: { fur: '#f2a0b8', dark: '#c76d8a', snout: '#ffd0dc', nose: '#7a2d45' },
+    capy_pink: { fur: '#d99a86', dark: '#a96655', snout: '#f4c9b4', nose: '#6a3428' },
     capy_gold: { fur: '#f0c654', dark: '#c4952a', snout: '#ffe7a0', nose: '#6a4a10' },
     cat: { fur: '#8ea7d8', dark: '#6b86bd', belly: '#eef3ff', inner: '#ffb3c7', iris: '#ffd23f' },
     cat_ginger: { fur: '#ffb36b', dark: '#e08a3d', belly: '#fff3e0', inner: '#ffb3c7', iris: '#5fd38a' },
@@ -255,15 +255,20 @@
 
   // Capybara
   A.capyHead = function (c, p, cx, cy, o) {
-    C(c, cx - 15, cy - 16, 6.2); FS(c, p.dark); C(c, cx + 15, cy - 16, 6.2); FS(c, p.dark);
-    U.rr(c, cx - 23, cy - 20, 46, 40, 17); FS(c, body(c, cx, cy - 5, 28, p.fur));
-    E(c, cx, cy + 9, 16.5, 11); FS(c, p.snout, 2.6);
-    E(c, cx - 4.2, cy + 5, 2.6, 2); c.fillStyle = p.nose; c.fill(); E(c, cx + 4.2, cy + 5, 2.6, 2); c.fill();
-    c.beginPath(); c.moveTo(cx, cy + 8); c.lineTo(cx, cy + 12); c.moveTo(cx - 4, cy + 14); c.quadraticCurveTo(cx, cy + 16, cx, cy + 12); c.quadraticCurveTo(cx, cy + 16, cx + 4, cy + 14); ST(c, p.nose, 2);
-    if (o.closed || o.blink) { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * 7.5, cy - 4); c.quadraticCurveTo(cx + s * 11, cy - 1, cx + s * 14.5, cy - 4); ST(c, OUT, 2.4); } }
-    else if (o.cool) { U.rr(c, cx - 20, cy - 9, 17, 9, 4); FS(c, '#1d1f33', 2); U.rr(c, cx + 3, cy - 9, 17, 9, 4); FS(c, '#1d1f33', 2); c.beginPath(); c.moveTo(cx - 3, cy - 6); c.lineTo(cx + 3, cy - 6); ST(c, '#1d1f33', 2.4); E(c, cx - 15, cy - 7, 3, 1.5); c.fillStyle = 'rgba(255,255,255,.6)'; c.fill(); }
-    else { for (const s of [-1, 1]) { C(c, cx + s * 11, cy - 4, 3.4); c.fillStyle = OUT; c.fill(); C(c, cx + s * 11 - 1, cy - 5.3, 1.2); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.moveTo(cx + s * 7, cy - 8.5); c.quadraticCurveTo(cx + s * 11, cy - 10, cx + s * 15, cy - 8); ST(c, OUT, 1.8); } }
-    A.blush(c, cx - 17, cy + 4, 4.4); A.blush(c, cx + 17, cy + 4, 4.4);
+    // tiny ears perched on the top corners
+    for (const s of [-1, 1]) { E(c, cx + s * 17, cy - 20, 4.6, 4, s * .4); FS(c, p.dark, 2.2); }
+    // long, tall loaf-shaped face
+    U.rr(c, cx - 21, cy - 23, 42, 45, 17); FS(c, body(c, cx, cy - 8, 28, p.fur));
+    // soft lighter muzzle (no outline) and a broad dark nose
+    E(c, cx, cy + 9, 16, 11); c.fillStyle = U.rgba(p.snout, .9); c.fill();
+    U.rr(c, cx - 8.5, cy + 2, 17, 7, 3.5); c.fillStyle = p.nose; c.fill();
+    E(c, cx - 3, cy + 3.6, 2.6, 1.2); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
+    c.beginPath(); c.moveTo(cx, cy + 9); c.lineTo(cx, cy + 12); c.moveTo(cx - 4.5, cy + 14); c.quadraticCurveTo(cx - 2, cy + 15.5, cx, cy + 12); c.quadraticCurveTo(cx + 2, cy + 15.5, cx + 4.5, cy + 14); ST(c, p.nose, 1.8);
+    // small sleepy eyes set high
+    if (o.closed || o.blink) { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * 7.5, cy - 9); c.quadraticCurveTo(cx + s * 11, cy - 6.5, cx + s * 14.5, cy - 9); ST(c, OUT, 2.4); } }
+    else if (o.cool) { U.rr(c, cx - 20, cy - 14, 17, 9, 4); FS(c, '#1d1f33', 2); U.rr(c, cx + 3, cy - 14, 17, 9, 4); FS(c, '#1d1f33', 2); c.beginPath(); c.moveTo(cx - 3, cy - 11); c.lineTo(cx + 3, cy - 11); ST(c, '#1d1f33', 2.4); E(c, cx - 15, cy - 12, 3, 1.5); c.fillStyle = 'rgba(255,255,255,.6)'; c.fill(); }
+    else { for (const s of [-1, 1]) { C(c, cx + s * 11, cy - 9, 2.8); c.fillStyle = OUT; c.fill(); C(c, cx + s * 11 - .9, cy - 10.1, 1); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.moveTo(cx + s * 7.5, cy - 12.5); c.quadraticCurveTo(cx + s * 11, cy - 14, cx + s * 14.5, cy - 12.5); ST(c, OUT, 1.8); } }
+    A.blush(c, cx - 15, cy + 2, 4); A.blush(c, cx + 15, cy + 2, 4);
   };
   A.f_capy = function (c, form, o) {
     const p = A.skinPal('capy', o.skin);
