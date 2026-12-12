@@ -277,14 +277,43 @@
   };
 
   // ---------------- pixel text ----------------
-  P.FONT = '"Pixelify Sans", "Silkscreen", monospace';
+  // digits come from our own pixel font (fonts/digits.woff2): Pixelify's 2 and 5 look like 8 and S
+  P.FONT = '"GlymDigits", "Pixelify Sans", "Silkscreen", monospace';
   // crisp text sprite: thresholded font, solid fill, dark outline (+ drop shadow)
+  // Pixel digits drawn straight from bitmaps, so numbers stay crisp at tiny sizes.
+  // DIG_L matches fonts/digits.woff2 (tools/digits-font.py); DIG_S is a 4x6 set for sizes under 12. From size 15 the font draws them.
+  const DIG_L = {
+    0: ['.####.', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '.####.'], 1: ['..##..', '.###..', '####..', '..##..', '..##..', '..##..', '..##..', '######'],
+    2: ['.####.', '##..##', '....##', '...##.', '..##..', '.##...', '##....', '######'], 3: ['.####.', '##..##', '....##', '..###.', '....##', '....##', '##..##', '.####.'],
+    4: ['...##.', '..###.', '.####.', '##.##.', '######', '...##.', '...##.', '...##.'], 5: ['######', '##....', '##....', '#####.', '....##', '....##', '##..##', '.####.'],
+    6: ['.####.', '##....', '##....', '#####.', '##..##', '##..##', '##..##', '.####.'], 7: ['######', '....##', '....##', '...##.', '..##..', '..##..', '..##..', '..##..'],
+    8: ['.####.', '##..##', '##..##', '.####.', '##..##', '##..##', '##..##', '.####.'], 9: ['.####.', '##..##', '##..##', '##..##', '.#####', '....##', '....##', '.####.']
+  };
+  const DIG_S = {
+    0: ['.##.', '#..#', '#..#', '#..#', '#..#', '.##.'], 1: ['.#..', '##..', '.#..', '.#..', '.#..', '###.'], 2: ['.##.', '#..#', '...#', '..#.', '.#..', '####'],
+    3: ['###.', '...#', '.##.', '...#', '...#', '###.'], 4: ['#..#', '#..#', '#..#', '####', '...#', '...#'], 5: ['####', '#...', '###.', '...#', '...#', '###.'],
+    6: ['.##.', '#...', '###.', '#..#', '#..#', '.##.'], 7: ['####', '...#', '..#.', '.#..', '.#..', '.#..'], 8: ['.##.', '#..#', '.##.', '#..#', '#..#', '.##.'],
+    9: ['.##.', '#..#', '#..#', '.###', '...#', '.##.']
+  };
+  P.DIG_L = DIG_L; P.DIG_S = DIG_S;
   P.text = function (str, size, col, o) {
     o = o || {}; str = String(str); const key = `tx_${str}_${size}_${col}_${o.oc || ''}_${o.w || 700}_${o.sh ? 1 : 0}`;
     let s = P.cache.get(key); if (s) return s;
-    const pad = 3; const m = U.canvas(4, 4).getContext('2d'); m.font = `${o.w || 700} ${size}px ${P.FONT}`; const tw = Math.ceil(m.measureText(str).width);
-    const w = tw + pad * 2, h = Math.ceil(size * 1.35) + pad * 2; const cv = U.canvas(w, h); const c = cv.getContext('2d');
-    c.font = m.font; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(str, pad, h / 2 + 1);
+    const pad = 3; const m = U.canvas(4, 4).getContext('2d'); m.font = `${o.w || 700} ${size}px ${P.FONT}`; m.textBaseline = 'middle';
+    // split into runs of letters (drawn with the font) and digits (drawn from the bitmaps)
+    const DG = size >= 12 ? DIG_L : DIG_S; const gw = DG[0][0].length, gh = DG[0].length; const gap = 1;
+    const parts = size >= 15 ? [str] : str.split(/(\d+)/).filter(x => x !== ''); // big text: the digit font itself is crisp enough
+    const pw = parts.map(t => /^\d/.test(t) ? t.length * (gw + gap) + gap : m.measureText(t).width);
+    const tw = Math.ceil(pw.reduce((a, b) => a + b, 0));
+    const w = tw + pad * 2, h = Math.max(Math.ceil(size * 1.35), gh + 2) + pad * 2; const cv = U.canvas(w, h); const c = cv.getContext('2d');
+    c.font = m.font; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+    const base = Math.round(h / 2 + 1 + (m.measureText('H').actualBoundingBoxDescent || 0)); // bottom of the capitals
+    let x = pad;
+    parts.forEach((t, i) => {
+      if (/^\d/.test(t)) { let gx = Math.round(x) + gap; for (const ch of t) { const g = DG[ch]; for (let r = 0; r < gh; r++) for (let k = 0; k < gw; k++) if (g[r][k] === '#') c.fillRect(gx + k, base - gh + r, 1, 1); gx += gw + gap; } }
+      else c.fillText(t, x, h / 2 + 1);
+      x += pw[i];
+    });
     const im = c.getImageData(0, 0, w, h); const d = new Uint32Array(im.data.buffer);
     const p = new Paint(w, h, 0, 0); const fc = P.c(col);
     for (let i = 0; i < d.length; i++) if ((d[i] >>> 24) >= 110) p.d[i] = fc;

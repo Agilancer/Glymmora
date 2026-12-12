@@ -56,7 +56,7 @@ python3 -m http.server 8765    # then open http://localhost:8765/
 - **Canvases.** `#cv` (the world) and `#fxcv` (confetti and similar effects) are **427×240 buffers**. CSS shows them at 1281×720 with `image-rendering: pixelated`.
 - **Coordinates.** Each frame starts with `ctx.setTransform(1/3, 0, 0, 1/3, 0, 0)`. Game code therefore still uses 1280-space coordinates, and **1 art pixel = 3 world units** (`G.Pix.S`).
 - **Snapping.** Sprites are snapped to whole art pixels when drawn.
-- **Font.** All UI text uses *Pixelify Sans* (Google Fonts).
+- **Font.** All UI text uses *Pixelify Sans* (Google Fonts), except the digits 0-9. Pixelify's 2 and 5 read like 8 and S, so digits come from our own pixel font `fonts/digits.woff2` (`GlymDigits`, built by `tools/digits-font.py`, loaded with `unicode-range` so it only covers 0-9). On the canvas, `P.text` draws digits straight from pixel bitmaps below size 15 (`P.DIG_S` 4x6 under size 12, `P.DIG_L` 6x8 from 12), so small numbers stay crisp.
 
 ### File map
 

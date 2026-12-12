@@ -1,3 +1,5 @@
+/* Digits only (0-9): our own bold pixel digits (tools/digits-font.py), because Pixelify Sans draws 2 and 5 so they read like 8 and S. */
+@font-face{font-family:'GlymDigits';src:url(../fonts/digits.woff2) format('woff2');unicode-range:U+0030-0039;font-weight:100 900;font-display:block}
 /*
  VOICE: bold, bright, a little bit cheeky - a pixel adventure that a 9-year-old feels proud to play
  IDEA: a night-blue handheld console UI floating over a living pixel world; every control is a chunky pixel block
@@ -18,7 +20,7 @@
  --sh:rgba(6,5,18,.55);
  /* legacy names still read by inline styles in JS: text colour on panels */
  --navy:#eef2ff; --ink:#eef2ff; --daisy:#ffd84a;
- --font:'Pixelify Sans','Silkscreen',ui-monospace,'Courier New',monospace;
+ --font:'GlymDigits','Pixelify Sans','Silkscreen',ui-monospace,'Courier New',monospace;
  /* notched 3px pixel outline (corners stay open) */
  --out:0 -3px 0 0 var(--o),0 3px 0 0 var(--o),-3px 0 0 0 var(--o),3px 0 0 0 var(--o);
  /* panel: bright top rim, mid side rims, outline, drop shadow */
