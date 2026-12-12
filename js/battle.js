@@ -18,7 +18,7 @@
       L, isl, theme: isl.theme, lay, spicy, coins: Math.round((L.endless ? 650 : isl.coins) * (spicy ? .75 : 1)), lives: 100 + kitHearts, maxLives: 100 + kitHearts,
       leakBy: {}, idle: 0, nudged: false, endlessGems: 0,
       wave: 0, queue: [], waveAlive: {}, waveSpawning: {}, waveTime: 0, active: false,
-      en: [], fr: [], pr: [], fx: [], beams: [], cars: [], rares: [], caught: [], tx: [],
+      en: [], fr: [], pr: [], fx: [], beams: [], cars: [], traps: [], rares: [], caught: [], tx: [],
       time: 0, speed: 1, paused: false, over: false, won: false, sel: null, place: null, ghost: null,
       spells: {}, heroPlaced: false, heroXP: 0, heroLv: 1, shake: 0, nid: 1, pops: 0, leaks: 0, revived: false,
       rareSpawned: 0, rng: U.rng(U.hashStr(L.id + 'w')), tut: null, flash: 0, autoNext: false
@@ -32,7 +32,7 @@
     B.buildHUD();
     G.AU.playMusic(B.musName());
     B.banner(L.endless ? 'Sky Stampede!' : spicy ? 'SPICY ' + L.n + '!' : L.n, spicy);
-    if (!s.tut) setTimeout(() => G.voice.say(L.endless ? 'Sky Stampede! How many waves can you survive?' : L.n + '! Protect the tree from the wild slimes!', false, { pri: 0 }), 300);
+    if (!s.tut) setTimeout(() => G.voice.say(L.endless ? 'Sky Stampede! How many waves can you survive?' : L.n + '! Protect the tree from the wild slimes!', false, { cat: 'waves', pri: 0 }), 300);
   };
 
   B.buildPath = function () {
@@ -109,7 +109,7 @@
     p.innerHTML = `
       <div class="stats2"><div class="stat" id="b-lives">${U.icon('heart', 'heart')}<span>100</span></div><div class="stat" id="b-wave">${U.icon('flag')}<span>1</span></div></div>
       <div class="stat" id="b-coins">${U.icon('goo', 'goo')}<span>0</span></div>
-      <div class="fgrid" id="b-cards"></div>
+      <div class="fgrid${G.FRIEND_ORDER.length > 6 ? ' c3' : ''}" id="b-cards"></div>
       <div class="spells" id="b-spells"></div>
       <div class="bbtns"><button class="btn spd white" id="b-spd"></button><button class="btn go green" id="b-go">${U.icon('play')}</button></div>`;
     document.querySelector('#b-lives svg').style.color = '#ff6b9a';
@@ -202,9 +202,25 @@
     }
     s.active = true; s.wave++; s.idle = 0;
     if (early) { s.coins += 10 + w; B.text(MAPW - 120, 640, 'Early +' + (10 + w), '#ffd23f'); }
-    if ((s.L.boss && w === s.L.waves - 1) || (s.L.endless && w % 10 === 9 && w >= 19)) { G.AU.playMusic('boss'); G.AU.sfx.boss(); B.banner('KING SLIME!', true); setTimeout(() => G.voice.say('Uh oh! The King Slime is coming!'), 200); s.shake = 8; }
-    else G.AU.sfx.wave();
+    if ((s.L.boss && w === s.L.waves - 1) || (s.L.endless && w % 10 === 9 && w >= 19)) { G.AU.playMusic('boss'); G.AU.sfx.boss(); B.banner('KING SLIME!', true); setTimeout(() => G.voice.say('Uh oh! The King Slime is coming!', false, { cat: 'waves' }), 200); s.shake = 8; }
+    else { G.AU.sfx.wave(); if (!s.tut) B.sayWave(w, groups); }
     B.updateHUD(true);
+  };
+  // the narrator calls out what kind of slimes are in the new wave
+  const MOD_WORD = { ghost: 'ghost', rocky: 'rocky', regrow: 'sprout', hop: 'hopper', bubble: 'bubble', zippy: 'zippy' };
+  const plural = n => /y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's';
+  B.sayWave = function (w, groups) {
+    const s = B.s; const n = w + 1; const last = !s.L.endless && n === s.L.waves;
+    const head = last ? 'Last wave!' : `Wave ${n}!`;
+    const mod = Object.keys(MOD_WORD).find(m => groups.some(g => g.mods && g.mods[m]));
+    const big = groups.filter(g => g.t >= 6).sort((a, b) => b.t - a.t)[0];
+    let line;
+    if (w === 0) line = 'Here come the slimes! Press play when you are ready for more.';
+    else if (big && (!mod || s.rng() < .5)) { const T = G.TIERS[big.t]; line = big.n === 1 ? `Here comes a ${T.n}!` : `${big.n} ${plural(T.n)} are coming!`; }
+    else if (mod) line = U.pick([`Watch out for ${MOD_WORD[mod]} slimes!`, `Here come ${MOD_WORD[mod]} slimes!`]);
+    else if (groups.length === 1 && groups[0].n >= 12) line = 'A big rush of slimes!';
+    else line = U.pick(['Here they come!', 'More slimes are bouncing in!', 'Get ready!', 'Slimes incoming!']);
+    G.voice.say(w === 0 ? line : `${head} ${line}`, false, { cat: 'waves', pri: 1 });
   };
   B.pickRare = function () {
     const s = B.s; const pool = s.L.endless ? G.SPECIES.filter(x => x.isl >= 0) : G.SPECIES.filter(x => x.isl === s.L.isl);
@@ -227,6 +243,7 @@
       if (s.L.boss && s.wave === s.L.waves) G.AU.playMusic(B.musName());
       if (!s.L.endless && s.wave >= s.L.waves && s.en.length === 0) { B.win(); return; }
       B.text(MAPW / 2, 440, `Wave ${w + 1} done! +${bonus}`, '#ffffff', 30, 1.6);
+      G.voice.say(`Wave ${w + 1} done!` + U.pick(['', ' Nice!', ' Great job!', ' Awesome!', ' You can power up your friends now.']), false, { cat: 'waves', pri: 0 });
       G.AU.sfx.coin();
       if (s.autoNext) setTimeout(() => { if (B.s === s && !s.active && !s.over) B.startWave(); }, 900);
     }
@@ -352,7 +369,7 @@
   B.deselect = function () { const s = B.s; s.sel = null; const u = document.getElementById('b-upg'); if (u) u.remove(); };
   B.upgrade = function (f, branch) {
     const s = B.s; const nx = B.nextUp(f); if (!nx) return; const st = nx[branch || 0];
-    if (st.locked) { G.AU.sfx.back(); G.UI.toast('lock', 'Win level ' + st.locked + ' to unlock!'); G.voice.say('Win level ' + st.locked.replace('-', ' dash ') + ' to unlock this power up!'); return; }
+    if (st.locked) { G.AU.sfx.back(); G.UI.toast('lock', 'Win level ' + st.locked + ' to unlock!'); G.voice.say('Win level ' + st.locked.replace('-', ' dash ') + ' to unlock this power up!', false, { cat: 'help' }); return; }
     if (s.coins < st.cost) { G.AU.sfx.back(); G.UI.toast('goo', 'Need more goo!'); return; }
     const oldForm = f.st.form;
     s.coins -= st.cost; f.spent += st.cost; f.lv++; if (nx.length > 1) f.br = branch || 0;
@@ -361,7 +378,7 @@
     if (st.evo) {
       B.burst(f.x, f.y - 30, '#ffd23f', 30, 5); B.ring(f.x, f.y - 20, 10, 90, '#ffd23f', .8);
       f.evoT = 1; B.evolveShow(f, oldForm, form);
-    } else { G.AU.sfx.upgrade(); B.burst(f.x, f.y - 20, '#7fe0a8', 14, 3); }
+    } else { G.AU.sfx.upgrade(); B.burst(f.x, f.y - 20, '#7fe0a8', 14, 3); G.voice.say(`${G.FRIENDS[f.type].forms[form] || G.FRIENDS[f.type].name} powered up!` + (st.tag ? ` ${st.tag.replace(/[!.]+$/, '')}!` : ''), false, { cat: 'levelup', pri: 1 }); }
     if (s.tut && s.tut.step === 10) B.tutNext(11);
     B.updateHUD(true); B.showUpg();
   };
@@ -382,6 +399,8 @@
     if (st.detect) ch.push(`<span>${U.icon('eye')}</span>`);
     if (G.BREAK[st.dt]) ch.push(`<span title="cracks rocks">${U.icon('pick')}</span>`);
     if (st.income) ch.push(`<span>${U.icon('goo')}+${st.income}</span>`);
+    if (st.pull || st.push) ch.push(`<span title="pushes slimes back">${U.icon('back')}${st.pull || st.push}</span>`);
+    if (st.maxTraps) ch.push(`<span title="socks">${U.icon('target')}${st.maxTraps}</span>`);
     return ch.join('');
   };
   B.showUpg = function () {
@@ -394,7 +413,7 @@
     let pips = '';
     if (f.type === 'hero') pips = `<div class="sub" style="font-size:17px">Level ${s.heroLv}${s.heroLv < 10 ? '' : ' MAX'}</div>`;
     else for (let i = 0; i < 5; i++) pips += `<i class="${i <= f.lv ? 'on' : ''} ${i === 2 || i === 4 ? 'evo' : ''}"></i>`;
-    head.insertAdjacentHTML('beforeend', `<div class="unm"><div class="nm${name.length > 9 ? ' long' : ''}">${U.esc(name)}</div><div class="pips">${pips}</div></div>`);
+    head.insertAdjacentHTML('beforeend', `<div class="unm"><div class="nm${name.length > 8 ? ' long' : ''}">${U.esc(name)}</div><div class="pips">${pips}</div></div>`);
     const x = U.el('button', 'btn x white', U.icon('close')); x.onclick = () => B.deselect(); u.appendChild(x);
     u.appendChild(head);
     u.insertAdjacentHTML('beforeend', `<div class="ustats">${statChips(f.st)}</div>`);
@@ -453,7 +472,7 @@
         const tg = B.targets(f, st.range, 1); if (!tg.length) break; const e = tg[0];
         const d = U.dist(f.x, f.y - 24, e.x, e.y); const aim = B.predict(e, d / st.spd); const base = U.ang(f.x, f.y - 24, aim[0], aim[1]);
         const n = st.count || 1;
-        for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * (st.spread || .15); s.pr.push({ k: 'shot', x: f.x, y: f.y - 24, vx: Math.cos(a) * st.spd, vy: Math.sin(a) * st.spd, dmg: st.dmg, dt: st.dt, pierce: st.pierce, hit: new Set(), life: st.range * 1.4 / st.spd, art: st.proj, src: f, splash: st.splash, burn: st.burn, freeze: st.freeze, chain: st.chain }); }
+        for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * (st.spread || .15); s.pr.push({ k: 'shot', x: f.x, y: f.y - 24, vx: Math.cos(a) * st.spd, vy: Math.sin(a) * st.spd, dmg: st.dmg, dt: st.dt, pierce: st.pierce, hit: new Set(), life: st.range * 1.4 / st.spd, art: st.proj, src: f, splash: st.splash, burn: st.burn, freeze: st.freeze, chain: st.chain, pin: st.pin, ang: a }); }
         f.face = aim[0] < f.x ? -1 : 1; fired = true; break;
       }
       case 'lob': {
@@ -473,12 +492,33 @@
         const tg = B.targets(f, st.range, 1); if (!tg.length) break; const e = tg[0];
         const a = U.ang(f.x, f.y - 34, e.x, e.y); const half = st.cone * Math.PI / 360;
         const hits = s.en.filter(en => en.alive && B.visible(en, f) && U.d2(f.x, f.y, en.x, en.y) < (st.range + 10) ** 2 && Math.abs(U.angDiff(a, U.ang(f.x, f.y - 34, en.x, en.y))) < half).sort((p, q) => U.d2(f.x, f.y, p.x, p.y) - U.d2(f.x, f.y, q.x, q.y)).slice(0, st.maxHits);
-        hits.forEach(h => { B.damage(h, st.dmg, st.dt, f); if (st.burn && h.alive) { h.burn = st.burn.dur; h.burnDps = st.burn.dps; } if (st.freeze && h.alive && h.frzImm <= 0) { h.frz = st.freeze * (G.TIERS[h.tier].boss ? .3 : 1); h.frzImm = st.freeze + 1.2; } });
+        hits.forEach(h => { B.damage(h, st.dmg, st.dt, f, { armorX: st.armorX }); B.knock(h, st); if (st.burn && h.alive) { h.burn = st.burn.dur; h.burnDps = st.burn.dps; } if (st.freeze && h.alive && h.frzImm <= 0) { h.frz = st.freeze * (G.TIERS[h.tier].boss ? .3 : 1); h.frzImm = st.freeze + 1.2; } });
         if (st.chain && hits[0]) B.zapChain(f, hits[0], st.chain.jumps, st.dmg, 'zap', new Set(hits.map(h => h.id)));
-        B.breathFx(f.x + f.face * 6, f.y - 40, a, st.range, half, st.proj);
         f.face = e.x < f.x ? -1 : 1; fired = true; f.mood = 1;
+        if (st.proj === 'slurp') { B.slurpFx(f.x + f.face * 4, f.y - 14, a, st.range, half); G.AU.sfx.slurp(); break; }
+        B.breathFx(f.x + f.face * 6, f.y - 40, a, st.range, half, st.proj);
         if (st.proj === 'fire') G.AU.sfx.fire(); else if (st.proj === 'ice') G.AU.sfx.freeze(); else G.AU.sfx.zap();
         break;
+      }
+      case 'pulse': { // Honkle: a honk wave pops everything around it
+        const tg = B.targets(f, st.range, 0); if (!tg.length) break;
+        tg.slice().sort((p, q) => U.d2(f.x, f.y, p.x, p.y) - U.d2(f.x, f.y, q.x, q.y)).slice(0, st.maxHits).forEach(e => { B.damage(e, st.dmg, st.dt, f); B.knock(e, st); });
+        const col = f.br === 1 && f.lv >= 4 ? '#c8b8ff' : '#ffe680';
+        B.ring(f.x, f.y - 24, 12, st.range, col, .35); B.ring(f.x, f.y - 24, 6, st.range * .6, '#ffffff', .25);
+        for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * .7; s.fx.push({ k: 'note', x: f.x, y: f.y - 40, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: .7, max: .7, col }); }
+        f.honkT = .3; if (st.dt === 'blast') G.AU.sfx.tuba(); else if (st.stun >= 1) G.AU.sfx.lull(); else G.AU.sfx.squeak();
+        fired = true; break;
+      }
+      case 'trap': { // Sockett: tosses a stinky sock onto the path
+        if (!f.trapDs) { f.trapDs = []; for (let d = 0; d < s.path.len; d += 8) { const p = B.posAt(d); if (U.d2(f.x, f.y, p[0], p[1]) < st.range * st.range) f.trapDs.push(d); } }
+        if (!f.trapDs.length || !s.active) break;
+        // prefer spots that slimes will reach soon, so socks do not pile up behind them
+        const ahead = s.en.length ? f.trapDs.filter(d => s.en.some(e => e.alive && e.d < d + 10)) : f.trapDs; const pool = ahead.length ? ahead : f.trapDs;
+        const d = pool[Math.floor(Math.random() * pool.length)]; const p = B.posAt(d); const j = (Math.random() - .5) * 18;
+        const mine = s.traps.filter(t => t.src === f); if (mine.length >= st.maxTraps) mine[0].dead = true;
+        s.traps.push({ x0: f.x, y0: f.y - 26, x: p[0] - p[3] * j, y: p[1] + p[2] * j, t: 0, T: .4, pierce: st.pierce, dmg: st.dmg, dt: st.dt, stun: st.stun, life: st.life, src: f, hit: new Set(), k: f.lv >= 4 ? (f.br === 1 ? 2 : 1) : 0 });
+        s.traps = s.traps.filter(t => !t.dead);
+        f.face = p[0] < f.x ? -1 : 1; G.AU.sfx.tok(); fired = true; break;
       }
       case 'chomp': {
         const tg = B.targets(f, st.range, st.count || 1); if (!tg.length) break;
@@ -487,6 +527,19 @@
       }
     }
     if (fired) { f.cd = rate; f.atk = 1; }
+  };
+  // pull/push slimes back along the path, and stun them (Gobbles, Honkle)
+  B.knock = function (e, st) {
+    if (!e.alive) return; const T = G.TIERS[e.tier];
+    // each slime can only be pulled back so far in total, so it always gets somewhere in the end
+    let back = ((st.pull || 0) + (st.push || 0)) * (e.tier >= 6 ? .5 : 1); back = Math.min(back, 180 - (e.pulled || 0));
+    if (back > 0 && !T.boss) { e.d = Math.max(0, e.d - back); e.pulled = (e.pulled || 0) + back; }
+    if (st.stun) B.stunE(e, st.stun);
+  };
+  // short stuns (pins, honks, sock stink): after each one a slime shrugs them off for a moment, so nothing is stuck forever
+  B.stunE = function (e, t) {
+    if (!e.alive || e.stunImm > 0) return; const k = G.TIERS[e.tier].boss ? .3 : 1;
+    e.stun = Math.max(e.stun, t * k); e.stunImm = t * k + .8;
   };
   B.burp = function (f, tg) {
     const s = B.s; const st = f.st;
@@ -503,7 +556,7 @@
     f.atk = 1; f.gulpT = .4; G.AU.sfx.gulp(); B.text(f.x, f.y - 66, 'GULP!', '#5ec0ff', 20);
   };
   B.heroXP = function (n) {
-    const s = B.s; if (s.heroLv >= 10 || !s.heroPlaced) return; s.heroXP += n;
+    const s = B.s; if (s.heroLv >= 10 || !s.heroPlaced) return; s.heroXP += n; const lv0 = s.heroLv, h0 = s.heroF, f0 = h0 && h0.st.form;
     while (s.heroLv < 10 && s.heroXP >= G.HERO_XP[s.heroLv + 1]) {
       s.heroLv++; const h = s.heroF;
       if (h) {
@@ -512,6 +565,7 @@
       }
       if (s.sel && s.sel.type === 'hero') B.showUpg();
     }
+    if (s.heroLv > lv0 && !(h0 && h0.st.form !== f0)) G.voice.say(`${G.Save.d.heroName} is level ${s.heroLv}!` + (s.heroLv >= 10 ? ' That is the top level!' : ''), false, { cat: 'levelup', pri: 1 });
   };
   B.zapChain = function (f, first, jumps, dmg, dt, seen) {
     const s = B.s; seen = seen || new Set(); let cur = first; let px = f.x, py = f.y - 30; const pts = [[px, py]];
@@ -530,7 +584,7 @@
   B.castSpell = function (k) {
     const s = B.s; if (s.over) return; const sp = s.spells[k]; const S = G.SPELLS[k];
     if (G.Save.d.unlocked.spells.indexOf(k) < 0) return;
-    if (sp.cd > 0) { G.AU.sfx.back(); G.voice.say('Not ready yet! Wait for the circle to fill.'); return; }
+    if (sp.cd > 0) { G.AU.sfx.back(); G.voice.say('Not ready yet! Wait for the circle to fill.', false, { cat: 'help' }); return; }
     if (k !== 'rain' && !s.en.length) { G.UI.toast(S.icon, 'No slimes to zap yet!'); return; }
     if (k === 'rain') { sp.cd = S.cd; B.doSpell(k, 1, true); return; } // goo rain is a free tap, no math
     s.paused = true;
@@ -572,21 +626,21 @@
     B.text(MAPW / 2, 120, r.shiny ? 'A SHINY slime appeared!' : 'A rare slime appeared!', '#ffd23f', 30, 2.2);
     G.AU.sfx.rare(r.shiny); B.ring(rr.x, rr.y - 24, 10, 120, '#ffe680', .7); B.burst(rr.x, rr.y - 24, '#fff7b0', 18, 4);
     if (r.tut) B.tutNext(9);
-    else G.voice.say(r.shiny ? 'Whoa! A shiny ' + S.n + '! Tap it to catch it!' : 'A wild ' + S.n + '! Tap it to catch it!');
+    else G.voice.say(r.shiny ? 'Whoa! A shiny ' + S.n + '! Tap it to catch it!' : 'A wild ' + S.n + '! Tap it to catch it!', false, { cat: 'rare' });
   };
   B.tryCapture = function (rr) {
     const s = B.s; if (!rr.alive || rr.catching) return; rr.catching = true; s.paused = true;
     const S = G.SP[rr.sp]; const spr = PXA.rareSpr ? PXA.rareSpr(rr.sp, rr.shiny) : PXA.wildSpr(3, {});
     const again = rr.tries > 0;
     G.Math.ask({
-      title: again ? 'Almost! One more try!' : 'Catch the ' + S.n + '!', bonus: rr.tut || again ? -1.5 : (S.rar - 1) * .5 + (rr.shiny ? .5 : 0),
+      title: again ? 'Almost! One more try!' : 'Catch the ' + S.n + '!', bonus: rr.tut || again ? -1.5 : Math.min(1, (S.rar - 1) * .3 + (rr.shiny ? .3 : 0)),
       big: { spr, shiny: rr.shiny },
       onDone: ok => {
         rr.catching = false;
         if (ok) { B.captured(rr); return; }
         rr.tries++;
-        if (rr.tries < 2) { G.voice.say('So close! Try one more!', false, { pri: 2 }); setTimeout(() => { if (B.s === s && rr.alive) B.tryCapture(rr); }, 300); return; }
-        s.paused = false; rr.alive = false; rr.escape = 1; s.fx.push({ k: 'escape', x: rr.x, y: rr.y, sp: rr.sp, shiny: rr.shiny, life: 1, max: 1 }); G.AU.sfx.escape(); B.text(rr.x, rr.y - 50, 'It hopped away!', '#ffffff', 22); G.voice.say('It hopped away! You will see more!');
+        if (rr.tries < 2) { G.voice.say('So close! Try one more!', false, { cat: 'rare', pri: 2 }); setTimeout(() => { if (B.s === s && rr.alive) B.tryCapture(rr); }, 300); return; }
+        s.paused = false; rr.alive = false; rr.escape = 1; s.fx.push({ k: 'escape', x: rr.x, y: rr.y, sp: rr.sp, shiny: rr.shiny, life: 1, max: 1 }); G.AU.sfx.escape(); B.text(rr.x, rr.y - 50, 'It hopped away!', '#ffffff', 22); G.voice.say('It hopped away! You will see more!', false, { cat: 'rare' });
       }
     });
   };
@@ -600,12 +654,12 @@
     const total = G.SPECIES.length, have = G.SPECIES.filter(x => d.dex[x.id] && d.dex[x.id].n).length;
     const P = G.POWERS[S.power]; const canCopy = d.heroPower !== S.power && s.heroPlaced;
     B.showcase({
-      cls: rr.shiny ? 'shiny' : '', wait: first && canCopy, dur: 2.2,
+      cls: rr.shiny ? 'shiny' : '', wait: first && canCopy, dur: 2.2, sayCat: 'rare',
       draw: (c, t) => { const sp2 = PXA.rareSpr ? PXA.rareSpr(rr.sp, rr.shiny) : PXA.wildSpr(3, {}); const big = Math.max(2, Math.min(5, Math.floor(130 / Math.max(sp2.ph, 1)))); const k = t < .3 ? Math.max(1, Math.round(U.easeOut(t / .3) * (big + 1))) : big; zoomBlit(c, sp2, k, -Math.abs(Math.sin(t * 4)) * 12); },
       html: `${first ? '<div class="ribbon">NEW!</div>' : ''}<div class="gname">${U.esc(S.n)}</div><div class="grow">${'<svg class="ic st"><use href="#i-star"/></svg>'.repeat(Math.min(4, S.rar))}<span class="gcount">${have}/${total}</span><span class="ggem">${U.icon('gem')}+${gems}</span></div>`
         + (first && canCopy ? `<div class="gcopy"><button class="btn green big" data-a="copy" style="--pc:${P.c}">${U.icon(P.icon)} Give ${U.esc(d.heroName)} ${U.esc(P.n)}!</button><button class="btn white" data-a="ok">${U.icon('check')}</button></div>` : ''),
       say: (rr.shiny ? 'Wow! A shiny ' : first ? 'New slime! ' : 'Gotcha! ') + S.n + '!' + (first && canCopy ? ` ${d.heroName} can copy its power: ${P.n}! Tap the green button!` : ''),
-      onAction: a => { if (a === 'copy') { d.heroPower = S.power; d.heroPowerSp = rr.sp; G.Save.save(); const h = s.heroF; if (h) { h.st = B.statsOf(h); h.evoT = 1; B.burst(h.x, h.y - 30, P.c, 24, 4); B.ring(h.x, h.y - 20, 10, 80, P.c, .6); B.text(h.x, h.y - 70, P.n + '!', '#ffffff', 22, 1.6); } G.AU.sfx.evolve(); G.voice.say(`${d.heroName} copied ${P.n}! ${P.say}`, false, { pri: 2 }); } },
+      onAction: a => { if (a === 'copy') { d.heroPower = S.power; d.heroPowerSp = rr.sp; G.Save.save(); const h = s.heroF; if (h) { h.st = B.statsOf(h); h.evoT = 1; B.burst(h.x, h.y - 30, P.c, 24, 4); B.ring(h.x, h.y - 20, 10, 80, P.c, .6); B.text(h.x, h.y - 70, P.n + '!', '#ffffff', 22, 1.6); } G.AU.sfx.evolve(); G.voice.say(`${d.heroName} copied ${P.n}! ${P.say}`, false, { cat: 'levelup', pri: 2 }); } },
       onEnd: () => {
         s.paused = false; s.fx.push({ k: 'catch', x: rr.x, y: rr.y, sp: rr.sp, shiny: rr.shiny, life: 1.1, max: 1.1 });
         B.confetti(rr.x, rr.y - 20); B.text(rr.x, rr.y - 60, '+' + gems + ' gems', '#7fc8ff', 24, 1.6); B.updateHUD(true);
@@ -625,7 +679,7 @@
     const info = U.el('div', 'sinfo', o.html || ''); ov.appendChild(info);
     ui.appendChild(ov);
     const c = cv.getContext('2d'); let t = 0, last = performance.now(), done = false;
-    if (o.say) G.voice.say(o.say, false, { pri: 2 });
+    if (o.say) G.voice.say(o.say, false, { pri: 2, cat: o.sayCat });
     const end = () => { if (done) return; done = true; ov.classList.add('out'); setTimeout(() => ov.remove(), 220); s.show = null; o.onEnd && o.onEnd(); };
     ov.addEventListener('click', e => {
       const a = e.target.closest('[data-a]'); if (a) { G.AU.sfx.click(); o.onAction && o.onAction(a.dataset.a); end(); return; }
@@ -659,7 +713,7 @@
     const k = Math.max(2, Math.min(4, Math.floor(150 / Math.max(A1.ph, 1))));
     G.AU.sfx.evolve(); let starred = false;
     B.showcase({
-      cls: 'evo', dur: 2.1,
+      cls: 'evo', dur: 2.1, sayCat: 'levelup',
       html: `<div class="gname">${U.esc(nm)}!</div>`,
       say: f.type === 'doodle' ? 'Your doodle evolved!' : `${f.type === 'hero' ? G.Save.d.heroName : 'It'} evolved into ${nm}!`,
       draw: (c, t) => {
@@ -689,6 +743,10 @@
     const s = B.s; const cols = kind === 'ice' ? ['#e6fbff', '#9fe8ff', '#ffffff'] : kind === 'zap' ? ['#fff6a8', '#ffe04a', '#9fd8ff'] : ['#ffe04a', '#ff9a3d', '#ff5a3d'];
     for (let i = 0; i < 14; i++) { const aa = a + (Math.random() * 2 - 1) * half; const v = range * (1.6 + Math.random() * 1.2); s.fx.push({ k: 'flame', x, y, vx: Math.cos(aa) * v, vy: Math.sin(aa) * v, life: .32, max: .32, r: 5 + Math.random() * 5, col: U.pick(cols) }); }
   };
+  B.slurpFx = function (x, y, a, range, half) { // air rushing INTO the mouth
+    const s = B.s;
+    for (let i = 0; i < 12; i++) { const aa = a + (Math.random() * 2 - 1) * half; const r = range * (.6 + Math.random() * .4); const sx = x + Math.cos(aa) * r, sy = y + Math.sin(aa) * r; s.fx.push({ k: 'puff', x: sx, y: sy, vx: (x - sx) * 2.6, vy: (y - sy) * 2.6, life: .32, max: .32, r: 3 + Math.random() * 3, col: Math.random() < .5 ? '#c8fff0' : '#ffffff' }); }
+  };
   B.banner = function (txt, gold) {
     const ui = document.querySelector('.scr.on') || document.getElementById('ui'); ui.querySelectorAll('.banner').forEach(x => x.remove()); const b = U.el('div', 'banner' + (gold ? ' gold' : ''), U.esc(txt)); ui.appendChild(b); setTimeout(() => b.remove(), 1900);
   };
@@ -716,7 +774,7 @@
     for (const e of s.en) {
       if (!e.alive) continue;
       const T = G.TIERS[e.tier];
-      if (e.frzImm > 0) e.frzImm -= dt; if (e.scared > 0) e.scared -= dt; if (e.flash > 0) e.flash -= dt;
+      if (e.frzImm > 0) e.frzImm -= dt; if (e.stunImm > 0) e.stunImm -= dt; if (e.scared > 0) e.scared -= dt; if (e.flash > 0) e.flash -= dt;
       let sp = T.spd * (e.mods.zippy ? 1.55 : 1) * (1 - e.slow) * (s.spicy ? 1.15 : 1);
       if (e.stun > 0) { e.stun -= dt; sp = 0; }
       if (e.frz > 0) { e.frz -= dt; sp = 0; }
@@ -737,6 +795,7 @@
         s.tree.hurt = 1; for (let i = 0; i < 8; i++) s.fx.push({ k: 'petal', x: s.tree.x + (Math.random() - .5) * 60, y: s.tree.y - 90 + Math.random() * 40, vx: (Math.random() - .5) * 60, vy: 20 + Math.random() * 30, life: 1.4, max: 1.4, r: 4, col: '#ffb3d1', rot: Math.random() * 6 });
         B.text(s.tree.x, s.tree.y - 140, '-' + Math.ceil(dmg), '#ff5a7a', 26);
         if (s.lives <= 0) { s.lives = 0; B.updateHUD(true); B.lose(); return; }
+        B.dangerCheck();
         continue;
       }
       const p = B.posAt(e.d); e.x = p[0]; e.y = p[1]; e.dir = p[2];
@@ -744,7 +803,7 @@
     // friends
     for (const f of s.fr) {
       if (f.atk > 0) f.atk = Math.max(0, f.atk - dt * 5); if (f.mood > 0) f.mood = Math.max(0, f.mood - dt * 1.5);
-      if (f.evoT > 0) f.evoT -= dt; if (f.burpT > 0) f.burpT -= dt; if (f.gulpT > 0) f.gulpT -= dt;
+      if (f.evoT > 0) f.evoT -= dt; if (f.burpT > 0) f.burpT -= dt; if (f.gulpT > 0) f.gulpT -= dt; if (f.honkT > 0) f.honkT -= dt;
       B.attack(f, dt);
     }
     // projectiles
@@ -761,6 +820,7 @@
           B.damage(e, p.dmg, p.dt, p.src);
           if (p.burn && e.alive) { e.burn = p.burn.dur; e.burnDps = p.burn.dps; }
           if (p.freeze && e.alive && e.frzImm <= 0) { e.frz = p.freeze * (T.boss ? .3 : 1); e.frzImm = p.freeze + 1.5; }
+          if (p.pin && e.alive) B.stunE(e, p.pin);
           if (p.chain && e.alive) B.zapChain(p.src, e, p.chain.jumps, p.dmg, 'zap', new Set([e.id]));
           if (--p.pierce <= 0) { p.dead = true; break; }
         }
@@ -778,6 +838,17 @@
       if (c.d <= 0 || c.pierce <= 0) { c.dead = true; B.burst(c.x, c.y - 10, '#4ea8ff', 8, 3); }
     }
     s.cars = s.cars.filter(c => !c.dead);
+    // sock traps
+    for (const t of s.traps) {
+      if (t.t < t.T) { t.t += dt; continue; }
+      t.life -= dt; if (t.life <= 0 || t.pierce <= 0) { t.dead = true; B.spark(t.x, t.y - 6, '#ffffff', 3); continue; }
+      for (const e of s.en) {
+        if (!e.alive || t.hit.has(e.id) || (e.mods.ghost && !t.src.st.detect)) continue; if (U.d2(t.x, t.y, e.x, e.y) > (G.TIERS[e.tier].r + 12) ** 2) continue;
+        t.hit.add(e.id); B.damage(e, t.dmg, t.dt, t.src); if (t.stun) B.knock(e, { stun: t.stun }); B.spark(t.x, t.y - 8, t.k === 2 ? '#a9e04a' : '#ffffff', 2);
+        if (--t.pierce <= 0) break;
+      }
+    }
+    if (s.traps.some(t => t.dead)) s.traps = s.traps.filter(t => !t.dead);
     // rares
     for (const r of s.rares) {
       if (!r.alive || r.catching) continue; r.t += dt; r.d += r.spd * dt; const p = B.posAt(r.d); r.x = p[0]; r.y = p[1];
@@ -801,6 +872,15 @@
     if (s.flash > 0) s.flash -= dt;
     if (s.tree.hurt > 0) s.tree.hurt -= dt * 2;
     if (s.tut) B.tutUpdate(dt);
+  };
+  // the narrator warns when slimes reach the tree (once per threshold)
+  B.dangerCheck = function () {
+    const s = B.s; const w = s.warned || (s.warned = {}); const p = s.lives / s.maxLives;
+    let line = null, pri = 1;
+    if (p < .25 && !w.q) { w.q = w.h = w.first = 1; line = 'Danger! The tree is almost out of hearts! Use a spell!'; pri = 2; }
+    else if (p < .5 && !w.h) { w.h = w.first = 1; line = 'Watch out! The tree has lost half its hearts! Add more friends near the end of the path.'; }
+    else if (!w.first) { w.first = 1; line = 'Oops! A slime reached the tree!'; }
+    if (line) G.voice.say(line, false, { cat: 'danger', pri });
   };
   B.splash = function (x, y, r, dmg, dt, src, maxN) {
     const s = B.s; const hits = s.en.filter(e => e.alive && U.d2(x, y, e.x, e.y) < (r + G.TIERS[e.tier].r * .5) ** 2 && (!e.mods.ghost || (src && (src.st.detect || src.bDetect)))).sort((a, b) => U.d2(x, y, a.x, a.y) - U.d2(x, y, b.x, b.y)).slice(0, maxN || 8);
@@ -829,6 +909,13 @@
     // shadows
     for (const f of s.fr) PIX.oval(ctx, f.x, f.y, 22, 7, 'rgba(10,8,40,.3)');
     for (const e of s.en) { const r = (PXA.TIER_R[e.tier] || 6) * S3; PIX.oval(ctx, e.x, e.y + 2, r * 1.05, r * .38, 'rgba(10,8,40,.28)'); }
+    // sock traps lie flat on the path (thrown ones fly in an arc)
+    for (const t of s.traps) {
+      const k = Math.min(1, t.t / t.T); const x = U.lerp(t.x0, t.x, k), y = U.lerp(t.y0, t.y, k) - Math.sin(k * Math.PI) * 50;
+      const fade = t.life < 3 && Math.floor(now * 8) % 2 ? .5 : 1;
+      PIX.blit(ctx, PXA.sockTrapSpr(t.k), x, y, fade < 1 ? { alpha: fade } : undefined);
+      if (k >= 1 && t.k === 2 && Math.floor(now * 3 + t.x) % 3 === 0) PIX.dot(ctx, t.x - 3, t.y - 16 - (now * 20 % 9), '#a9e04a');
+    }
     // entities sorted by y
     const ents = [];
     for (const o of s.obst) ents.push({ y: o.y, o, k: 0 });
@@ -851,7 +938,8 @@
     for (const p of s.pr) {
       const sp = PXA.projSpr ? PXA.projSpr(p.art, Math.floor((p.rot || 0) * 6 + now * 8) % 4) : null;
       const lob = p.k === 'lob' ? 1 + .3 * Math.sin(p.t / p.T * Math.PI) : 1;
-      if (sp && sp.pw) PIX.blit(ctx, sp, p.x, p.y, lob > 1.15 ? { sx: 2, sy: 2 } : undefined);
+      if (sp && sp.pw && p.art === 'needle') PIX.blit(ctx, sp, p.x, p.y, { flip: p.vx < 0 });
+      else if (sp && sp.pw) PIX.blit(ctx, sp, p.x, p.y, lob > 1.15 ? { sx: 2, sy: 2 } : undefined);
       else { PIX.dot(ctx, p.x, p.y, '#140f26', lob > 1.15 ? 4 : 3); PIX.dot(ctx, p.x, p.y, PCOL[p.art] || '#ffffff', lob > 1.15 ? 2 : 1); }
     }
     // beams
@@ -900,6 +988,7 @@
     if (f.atk > .15) { sy = 1 + f.atk * .14; sx = 1 - f.atk * .07; }
     if (f.evoT > 0) { const k = 1 + Math.sin(f.evoT * 20) * .12 * f.evoT; sx *= k; sy *= k; }
     if (f.gulpT > 0) { const k = 1 + Math.sin(f.gulpT * 16) * .15; sx *= k; sy /= k; }
+    if (f.honkT > 0) { const k = 1 + f.honkT * .4; sx *= k; sy /= (1 + f.honkT * .2); }
     let lx = 0, ly = 0; if (f.lunge && f.atk > 0) { const L = Math.hypot(f.lunge[0], f.lunge[1]) || 1; lx = f.lunge[0] / L * 8 * f.atk; ly = f.lunge[1] / L * 8 * f.atk; }
     if (s.sel === f) PIX.oring(ctx, f.x, f.y, 26, 9, '#ffd84a', { dash: 3, gap: 2, rot: now * 8 });
     PIX.blit(ctx, spr, f.x + lx, f.y + ly + bob, (sx !== 1 || sy !== 1 || f.face < 0) ? { flip: f.face < 0, sx, sy } : undefined);
@@ -977,6 +1066,7 @@
         case 'spark': ctx.globalAlpha = Math.min(1, a * 1.5); PIX.twinkle(ctx, f.x, f.y, Math.round(f.r / S3 * (.4 + a * .6)), f.col); ctx.globalAlpha = 1; break;
         case 'ring': ctx.globalAlpha = Math.min(1, a * 1.5); PIX.ring(ctx, f.x, f.y, U.lerp(f.r1, f.r0, a), f.col, a < .4 ? { dash: 2, gap: 2 } : undefined); ctx.globalAlpha = 1; break;
         case 'flame': { const r = f.r * (1.6 - a); const col = a > .6 ? '#fff6c8' : f.col; PIX.disc(ctx, f.x, f.y, Math.max(2, r * .7), col); break; }
+        case 'note': { ctx.globalAlpha = Math.min(1, a * 2); PIX.rect(ctx, f.x, f.y - 9, 3, 12, f.col); PIX.rect(ctx, f.x - 6, f.y, 9, 6, f.col); PIX.rect(ctx, f.x + 3, f.y - 9, 6, 3, f.col); ctx.globalAlpha = 1; break; }
         case 'puff': ctx.globalAlpha = a * .8; PIX.disc(ctx, f.x, f.y, f.r * (1.8 - a), f.col); ctx.globalAlpha = 1; break;
         case 'conf': { const flip = Math.floor(now * 10 + f.rot * 3) % 2; ctx.globalAlpha = Math.min(1, a * 2); PIX.rect(ctx, f.x, f.y, flip ? 6 : 3, flip ? 3 : 6, f.col); ctx.globalAlpha = 1; break; }
         case 'petal': { const flip = Math.floor(now * 6 + f.rot * 3) % 2; ctx.globalAlpha = Math.min(1, a * 2); PIX.rect(ctx, f.x, f.y, flip ? 6 : 3, 3, f.col); ctx.globalAlpha = 1; break; }
@@ -1025,7 +1115,7 @@
     const s = B.s; if (!s || G.Math.open) return;
     if (s.show || s.teach) return;
     if (k === ' ') B.goPressed(); else if (k === 'f') B.speedPressed(); else if (k === 'Escape') { if (s.place) B.cancelPlace(); else if (s.sel) B.deselect(); else B.pauseMenu(); }
-    else if (k >= '1' && k <= '6') { const id = G.FRIEND_ORDER[+k - 1]; if (id) B.pickCard(id); }
+    else if (k >= '0' && k <= '9') { const id = G.FRIEND_ORDER[k === '0' ? 9 : +k - 1]; if (id && s.cards[id] && !s.cards[id].classList.contains('locked')) B.pickCard(id); }
     else if (k === 'q') B.castSpell('star'); else if (k === 'w') B.castSpell('freeze'); else if (k === 'e') B.castSpell('rain');
   };
 
@@ -1092,7 +1182,7 @@
       else if (def.drag) { drag = def.drag(); if (drag && (!drag[0] || !drag[1])) drag = null; if (drag && s.place) { at = [drag[1][0], drag[1][1], 1]; drag = null; } }
       else if (def.at) at = def.at();
     }
-    if (!blocked && def && !t.said && (at || drag || !def.txt) && !(t.step === 4 && s.coins < G.FRIENDS.capy.cost)) { t.said = true; G.voice.say(def.say, false, { pri: 2 }); }
+    if (!blocked && def && !t.said && (at || drag || !def.txt) && !(t.step === 4 && s.coins < G.FRIENDS.capy.cost)) { t.said = true; G.voice.say(def.say, false, { cat: 'help', pri: 2 }); }
     const ui = document.querySelector('#scr-battle'); if (!ui) return;
     if (!at && !drag) { if (t.els) { t.els.h.style.display = 'none'; t.els.b.style.display = 'none'; } return; }
     if (!t.els || t.els.step !== t.step || !t.els.h.isConnected) {
@@ -1148,7 +1238,7 @@
     const sb = G.UI.speak(T.say); box.appendChild(sb);
     const ok = U.el('button', 'btn green big', U.icon('check')); box.appendChild(ok);
     ui.appendChild(box);
-    G.voice.say(T.say, false, { pri: 2 });
+    G.voice.say(T.say, false, { cat: 'newslime', pri: 2 });
     const card = s.cards[fr]; if (card) card.classList.add('hint');
     ok.onclick = () => { G.AU.sfx.click(); box.remove(); if (card) card.classList.remove('hint'); s.teach = null; s.paused = false; };
   };

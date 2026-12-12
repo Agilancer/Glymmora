@@ -6,7 +6,7 @@
   GLYM.state = () => ({ screen: G.UI.cur, gems: G.Save.d.gems, levels: G.Save.d.levels, battle: G.Battle.s ? { wave: G.Battle.s.wave, coins: Math.floor(G.Battle.s.coins), lives: G.Battle.s.lives, en: G.Battle.s.en.length, fr: G.Battle.s.fr.length, over: G.Battle.s.over } : null });
   GLYM.go = (s, a) => G.UI.go(s, a);
   GLYM.unlockAll = function () {
-    const d = G.Save.d; d.unlocked.friends = ['capy', 'cat', 'snaggle', 'drake', 'doodle']; d.unlocked.spells = ['star', 'freeze', 'rain'];
+    const d = G.Save.d; d.unlocked.friends = ['capy', 'cat', 'snaggle', 'drake', 'doodle', 'gobble', 'stitch', 'sock', 'honk']; d.unlocked.spells = ['star', 'freeze', 'rain'];
     d.unlocked.endless = true; d.unlocked.kits = Object.keys(G.KITS); G.LEVELS.forEach(L => d.levels[L.id] = d.levels[L.id] || { done: true, stars: 3 }); d.gems += 2000; d.capsules += 5; d.seenIntro = true;
     G.SPECIES.forEach((s, i) => { if (i % 3 !== 2) d.dex[s.id] = { n: 1 + (i % 4), shiny: i % 5 === 0 ? 1 : 0, name: '' }; });
     d.tut.battle = 1; G.Save.save();

@@ -83,6 +83,19 @@ window.G = window.G || {};
   };
 
   // voice (read aloud)
+  // What the narrator can talk about. Each one can be switched off in Settings > Talking.
+  // A tapped speaker button always reads its text, whatever these say.
+  G.VOICE_CATS = [
+    { id: 'waves', icon: 'flag', n: 'Slime waves', say: 'I will tell you when slimes are coming, and when a wave is done!' },
+    { id: 'newslime', icon: 'eye', n: 'New slime types', say: 'I will explain new kinds of slimes, like ghosts and rocky ones.' },
+    { id: 'rare', icon: 'sparkle', n: 'Rare slimes', say: 'I will tell you when a rare slime shows up!' },
+    { id: 'levelup', icon: 'up', n: 'Level ups', say: 'I will cheer when your hero and friends level up and evolve!' },
+    { id: 'danger', icon: 'heart', n: 'Tree in danger', say: 'I will warn you when slimes reach your tree!' },
+    { id: 'math', icon: 'star', n: 'Read math aloud', say: 'I will read the math problems out loud.' },
+    { id: 'rewards', icon: 'gem', n: 'Wins and prizes', say: 'I will tell you about wins, stars and prizes!' },
+    { id: 'help', icon: 'hand', n: 'Tips and help', say: 'I will give you tips and help.' },
+    { id: 'chatter', icon: 'paw', n: 'Fun facts', say: 'I will share fun facts about your slimes and friends!' }
+  ];
   G.voice = {
     v: null, ok: 'speechSynthesis' in window,
     pickVoice() {
@@ -95,8 +108,9 @@ window.G = window.G || {};
     // A line never interrupts a higher-priority line that is still being spoken; it waits (max 7s) or is dropped.
     q: [], cur: null, uid: 0, tm: null,
     say(text, force, o) {
-      if (!this.ok || !text) return; if (!force && G.Save && G.Save.d && !G.Save.d.settings.voice) return;
-      o = o || {}; const pri = force ? 3 : (o.pri != null ? o.pri : 1);
+      if (!this.ok || !text) return; o = o || {};
+      if (!force && G.Save && G.Save.d) { const st = G.Save.d.settings; if (!st.voice) return; if (o.cat && st.talk && st.talk[o.cat] === false) return; }
+      const pri = force ? 3 : (o.pri != null ? o.pri : 1);
       const busy = this.cur && (Date.now() < this.cur.until);
       if (busy && !force && (o.wait || this.cur.pri > pri)) {
         if (pri === 0 && !o.wait) return; // flavour never queues behind something else

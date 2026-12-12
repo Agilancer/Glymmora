@@ -51,8 +51,8 @@
     // left tools
     const left = U.el('div', 'dleft');
     const tools = [['brush', 'brush', 'Brush'], ['eraser', 'eraser', 'Eraser'], ['bucket', 'bucket', 'Paint bucket']];
-    tools.forEach(([id, ic, say]) => { const b = U.el('button', 'btn white tool', U.icon(ic)); b.dataset.t = id; b.style.cssText = 'width:150px;height:64px'; b.onclick = () => { st.tool = id; st.stamp = null; G.AU.sfx.click(); G.voice.say(say); D.refresh(); }; left.appendChild(b); });
-    const mir = U.el('button', 'btn lav', U.icon('mirror')); mir.style.cssText = 'width:150px;height:64px'; mir.id = 'd-mir'; mir.onclick = () => { st.mirror = !st.mirror; G.AU.sfx.click(); G.voice.say(st.mirror ? 'Mirror on! Both sides match.' : 'Mirror off.'); D.refresh(); }; left.appendChild(mir);
+    tools.forEach(([id, ic, say]) => { const b = U.el('button', 'btn white tool', U.icon(ic)); b.dataset.t = id; b.style.cssText = 'width:150px;height:64px'; b.onclick = () => { st.tool = id; st.stamp = null; G.AU.sfx.click(); G.voice.say(say, false, { cat: 'help' }); D.refresh(); }; left.appendChild(b); });
+    const mir = U.el('button', 'btn lav', U.icon('mirror')); mir.style.cssText = 'width:150px;height:64px'; mir.id = 'd-mir'; mir.onclick = () => { st.mirror = !st.mirror; G.AU.sfx.click(); G.voice.say(st.mirror ? 'Mirror on! Both sides match.' : 'Mirror off.', false, { cat: 'help' }); D.refresh(); }; left.appendChild(mir);
     const sizes = U.el('div', 'sizes');
     [0, 1, 2].forEach(i => { const b = U.el('button', 'btn white sz', `<i style="display:block;width:${8 + i * 9}px;height:${8 + i * 9}px;border-radius:50%;background:#22305e"></i>`); b.style.cssText = 'padding:0;height:48px;border-radius:14px'; b.dataset.s = i; b.onclick = () => { st.size = i; G.AU.sfx.click(); D.refresh(); }; sizes.appendChild(b); });
     left.appendChild(sizes);
@@ -82,7 +82,7 @@
       const p = U.el('div', 'power'); p.dataset.p = k; const pc = U.canvas(120, 92); const c = pc.getContext('2d'); c.translate(60, 48); c.scale(art === 'rainbow' ? 1.7 : 3.2, art === 'rainbow' ? 1.7 : 3.2);
       if (art === 'rainbow') A.like(c, 'rainbow'); else A.proj(c, art, 0);
       p.appendChild(pc); p.appendChild(U.el('span', '', n));
-      p.onclick = () => { st.power = k; G.AU.sfx.click(); G.voice.say({ sparkle: 'Star power! Shoots sparkly stars.', bubble: 'Bubble power! Big splashy bubbles pop lots of slimes.', rainbow: 'Rainbow power! A long rainbow beam.' }[k]); D.refresh(); };
+      p.onclick = () => { st.power = k; G.AU.sfx.click(); G.voice.say({ sparkle: 'Star power! Shoots sparkly stars.', bubble: 'Bubble power! Big splashy bubbles pop lots of slimes.', rainbow: 'Rainbow power! A long rainbow beam.' }[k], false, { cat: 'help' }); D.refresh(); };
       pw.appendChild(p);
     });
     right.appendChild(pw);
@@ -96,12 +96,12 @@
     root.appendChild(right);
     D.refresh(); D.renderList();
     G.AU.playMusic('cozy');
-    if (!G.Save.d.tut.doodle) { G.Save.d.tut.doodle = true; G.Save.save(); setTimeout(() => G.voice.say('Draw your very own fighter! Try the bucket to fill colors, and stick on googly eyes and teeth!'), 400); }
+    if (!G.Save.d.tut.doodle) { G.Save.d.tut.doodle = true; G.Save.save(); setTimeout(() => G.voice.say('Draw your very own fighter! Try the bucket to fill colors, and stick on googly eyes and teeth!', false, { cat: 'help' }), 400); }
   };
   D.leave = function () {
     if (D.st && D.st.dirty) {
       G.UI.modal(`<div class="h2" style="text-align:center">Save your doodle?</div><div class="row" style="justify-content:center;gap:16px;margin-top:18px"><button class="btn huge green" data-a="save">${U.icon('check')}</button><button class="btn huge red" data-a="no">${U.icon('trash')}</button></div>`, (a, close) => { close(); if (a === 'save') { if (D.save()) setTimeout(() => G.UI.go('map'), 900); } else { D.st.dirty = false; G.UI.go('map'); } });
-      G.voice.say('Save your doodle?');
+      G.voice.say('Save your doodle?', false, { cat: 'help' });
       return;
     }
     G.UI.go('map');
@@ -129,7 +129,7 @@
           G.UI.modal(`<div class="col"><img src="${d.png}" style="width:160px;height:160px;object-fit:contain"><div class="h2">${U.esc(d.name)}</div><div class="row" style="gap:16px;margin-top:8px"><button class="btn huge green" data-a="ok">${U.icon('check')}</button><button class="btn huge red" data-a="del">${U.icon('trash')}</button></div></div>`, (a, close) => { close(); if (a === 'del') { D.remove(d.id); } });
           return;
         }
-        G.Save.d.doodleSel = d.id; G.Save.save(); G.AU.sfx.ding(); G.voice.say(d.name + ' will fight for you!'); D.renderList();
+        G.Save.d.doodleSel = d.id; G.Save.save(); G.AU.sfx.ding(); G.voice.say(d.name + ' will fight for you!', false, { cat: 'chatter' }); D.renderList();
       };
       dl.appendChild(t);
     });
@@ -139,8 +139,8 @@
   };
   D.save = function () {
     const st = D.st; const stk = A.sticker(D.cv);
-    if (!stk) { G.AU.sfx.back(); G.UI.toast('brush', 'Draw something first!'); G.voice.say('Draw something first!'); return false; }
-    if (D.list().length >= 12) { G.UI.toast('trash', 'Too many! Delete one first.'); G.voice.say('Your doodle book is full! Tap a doodle twice to delete it.'); return false; }
+    if (!stk) { G.AU.sfx.back(); G.UI.toast('brush', 'Draw something first!'); G.voice.say('Draw something first!', false, { cat: 'help' }); return false; }
+    if (D.list().length >= 12) { G.UI.toast('trash', 'Too many! Delete one first.'); G.voice.say('Your doodle book is full! Tap a doodle twice to delete it.', false, { cat: 'help' }); return false; }
     const k = Math.min(1, 240 / Math.max(stk.width, stk.height)); const out = U.canvas(Math.round(stk.width * k), Math.round(stk.height * k));
     const oc = out.getContext('2d'); oc.imageSmoothingQuality = 'high'; oc.drawImage(stk, 0, 0, out.width, out.height);
     const id = 'd' + Date.now().toString(36);
@@ -150,7 +150,7 @@
     G.Save.d.forms['doodle0'] = 1; G.Save.save();
     st.dirty = false; D.snap(); D.ctx.clearRect(0, 0, SZ, SZ); document.getElementById('d-name').value = D.randomName();
     G.AU.sfx.capture(); G.UI.toast('star', 'Saved!');
-    G.voice.say(G.Save.d.unlocked.friends.indexOf('doodle') >= 0 ? name + ' is ready to fight!' : name + ' is saved! Win the first level to bring doodles into battle!');
+    G.voice.say(G.Save.d.unlocked.friends.indexOf('doodle') >= 0 ? name + ' is ready to fight!' : name + ' is saved! Win the first level to bring doodles into battle!', false, { cat: 'chatter' });
     D.renderList(); return true;
   };
   D.snap = function () { const c = U.canvas(D.cv.width, D.cv.height); c.getContext('2d').drawImage(D.cv, 0, 0); D.st.undo.push(c); if (D.st.undo.length > 10) D.st.undo.shift(); };

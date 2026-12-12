@@ -32,6 +32,7 @@
       } else if (cur === 'island' && G.Island.s) { G.Island.update(dt); G.Island.draw(ctx, now); }
       else if (cur === 'kit') G.Island.kitDraw(ctx, now, dt);
       else { G.UI.drawBg(ctx, now, dt); if (cur === 'lab') G.UI.labDraw(now, dt); }
+      G.UI.hintTick();
       if (fxcv) { const fc = fxcv.getContext('2d'); fc.setTransform(1 / PS, 0, 0, 1 / PS, 0, 0); fc.imageSmoothingEnabled = false; G.UI.drawFx(now, dt, fc); }
     } catch (e) { if (!M.errShown) { M.errShown = true; console.error(e); } }
   };

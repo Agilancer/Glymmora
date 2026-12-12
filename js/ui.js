@@ -243,7 +243,7 @@
       if (rec.done) n.insertAdjacentHTML('beforeend', `<div class="nstars">${[0, 1, 2].map(k => `<svg class="ic ${k < rec.stars ? 'on' : ''}"><use href="#i-star"/></svg>`).join('')}</div>`);
       if (L.boss && open) n.insertAdjacentHTML('beforeend', `<svg class="ic crown"><use href="#i-crown"/></svg>`);
       if (rec.spicy) n.insertAdjacentHTML('beforeend', `<svg class="ic chili"><use href="#i-chili"/></svg>`);
-      n.onclick = () => { if (!open) { G.AU.sfx.back(); G.voice.say('Win the level before this one first!'); return; } G.AU.sfx.click(); UI.levelCard(L); };
+      n.onclick = () => { if (!open) { G.AU.sfx.back(); G.voice.say('Win the level before this one first!', false, { cat: 'help' }); return; } G.AU.sfx.click(); UI.levelCard(L); };
       el.appendChild(n);
     });
     if (d.unlocked.endless) {
@@ -262,7 +262,7 @@
     });
     el.appendChild(dock);
     // hints
-    if (!d.tut.map && d.levels['1-1'] && d.levels['1-1'].done) { d.tut.map = true; setTimeout(() => G.voice.say('Great job! You unlocked new friends! Try drawing your own fighter, or open your capsule in the Goo Lab!'), 600); }
+    if (!d.tut.map && d.levels['1-1'] && d.levels['1-1'].done) { d.tut.map = true; setTimeout(() => G.voice.say('Great job! You unlocked new friends! Try drawing your own fighter, or open your capsule in the Goo Lab!', false, { cat: 'help' }), 600); }
   };
   UI.daily = function (btn) {
     const d = G.Save.d; d.daily = U.today(); const gems = 15 + U.randi(0, 10); d.gems += gems; d.capsules += 1; G.Save.save();
@@ -270,14 +270,14 @@
     let taps = 0;
     const m = UI.modal(`<div class="col" style="gap:12px;width:460px"><div class="h1">Daily Gift!</div><div class="giftbox" id="gbox">${U.icon('gift')}</div><div class="sub" id="gsub">Tap the box 3 times!</div><div class="rewards" id="grw" style="display:none"><div class="reward">${U.icon('gem', 'gem')}<span>+${gems}</span></div><div class="reward">${U.icon('capsule', 'cap')}<span>+1</span></div></div><button class="btn huge green" data-a="ok" id="gok" style="display:none">${U.icon('check')}</button></div>`, (a, close) => { close(); });
     const box = m.el.querySelector('#gbox');
-    G.voice.say('A daily gift! Tap the box to open it!');
+    G.voice.say('A daily gift! Tap the box to open it!', false, { cat: 'rewards' });
     box.onclick = () => {
       if (taps >= 3) return; taps++; box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); G.AU.sfx.crackEgg(taps);
       if (taps === 3) {
         setTimeout(() => {
           box.classList.add('pop'); G.AU.sfx.hatch(); G.AU.sfx.gem(); UI.burst(640, 300, 80); UI.refreshGems();
           m.el.querySelector('#gsub').style.display = 'none'; m.el.querySelector('#grw').style.display = ''; m.el.querySelector('#gok').style.display = '';
-          G.voice.say(`${gems} gems and a mystery capsule! Come back tomorrow for another gift!`);
+          G.voice.say(`${gems} gems and a mystery capsule! Come back tomorrow for another gift!`, false, { cat: 'rewards' });
         }, 250);
       }
     };
@@ -329,8 +329,8 @@
     if (sb) sb.onclick = () => { spicy = !spicy; sb.className = 'btn spicy ' + (spicy ? 'red' : 'white'); G.AU.sfx.tok(); if (spicy) G.voice.say('Spicy mode! Faster slimes, less goo, and no revive. Win it for a capsule and a chili on the map!', true); };
     let say = L.endless ? 'Sky Stampede! Survive as many waves as you can! A King Slime comes every ten waves.' : `${L.n}. ${L.waves} waves.` + (traits.length ? ' ' + traits.map(t => t[1]).join(' ') : '') + (L.boss ? ' The King Slime is here!' : '') + (plants ? ` Your plants give the tree ${plants * 5} extra hearts!` : '');
     if (hint && d.heroPower !== hint) say += ` Tip: the sparkly power helps here!`;
-    G.voice.say(say);
-    if (mine.length && !d.tut.power) { d.tut.power = true; G.Save.save(); setTimeout(() => { const t = pw.querySelector('.pwb.hint') || pw.querySelectorAll('.pwb')[1]; if (t) { t.classList.add('pointme'); G.voice.say(`Tap a slime to give ${d.heroName} its power!`, false, { pri: 2 }); } }, 2200); }
+    G.voice.say(say, false, { cat: 'help' });
+    if (mine.length && !d.tut.power) { d.tut.power = true; G.Save.save(); setTimeout(() => { const t = pw.querySelector('.pwb.hint') || pw.querySelectorAll('.pwb')[1]; if (t) { t.classList.add('pointme'); G.voice.say(`Tap a slime to give ${d.heroName} its power!`, false, { cat: 'help', pri: 2 }); } }, 2200); }
   };
   // little reward previews (friends, spells, kits, power-up tiers, blocks, hats)
   UI.rewardChips = function (R) {
@@ -395,13 +395,13 @@
       UI.burst(640, 300, 60);
       const fr = (o.unlocks || []).filter(u => u.k === 'friend').map(u => G.FRIENDS[u.id].name);
       const br = (o.unlocks || []).filter(u => u.k === 'branch').map(u => G.FRIENDS[u.id].name);
-      G.voice.say(`You win! ${o.stars} star${o.stars > 1 ? 's' : ''}!` + (fr.length ? ` New friend${fr.length > 1 ? 's' : ''}: ${fr.join(' and ')}!` : '') + (br.length ? ` ${br.join(' and ')} can now power up to level 5!` : '') + (o.rankUp ? ` ${d.heroName} is now Hero Rank ${o.rankUp}, and starts battles stronger!` : '') + (o.caught.length ? ` You caught ${o.caught.length} rare slime${o.caught.length > 1 ? 's' : ''}!` : ''));
-    } else if (o.endless) G.voice.say(`You survived ${o.waves} waves!` + (o.best ? ' That is a new record!' : ''));
+      G.voice.say(`You win! ${o.stars} star${o.stars > 1 ? 's' : ''}!` + (fr.length ? ` New friend${fr.length > 1 ? 's' : ''}: ${fr.join(' and ')}!` : '') + (br.length ? ` ${br.join(' and ')} can now power up to level 5!` : '') + (o.rankUp ? ` ${d.heroName} is now Hero Rank ${o.rankUp}, and starts battles stronger!` : '') + (o.caught.length ? ` You caught ${o.caught.length} rare slime${o.caught.length > 1 ? 's' : ''}!` : ''), false, { cat: 'rewards' });
+    } else if (o.endless) G.voice.say(`You survived ${o.waves} waves!` + (o.best ? ' That is a new record!' : ''), false, { cat: 'rewards' });
     else {
       const cv = m.el.querySelector('#res-cv'); if (cv && G.PXP && G.PXP.plantSpr) { G.PX.drawInto(cv, G.PXP.plantSpr(o.L.isl != null ? G.ISLANDS[o.L.isl].plant : 'cherry', { health: .2 }), { square: true, pad: 3 }); }
       const hb = m.el.querySelector('#res-hint'); if (hb && o._hintFr) { const cv = U.canvas(110, 110); UI.portrait(cv, o._hintFr, 0, { scale: .9, y: 102 }); cv.style.cssText = 'width:56px;height:56px'; hb.insertBefore(cv, hb.firstChild); }
       const tip = o.hint && G.Battle.TEACH[o.hint] ? ' Tip: ' + G.Battle.TEACH[o.hint].say : o.goo > 250 ? ` Tip: you still had ${o.goo} goo! Spend it on friends and power ups.` : ' Tip: power up your friends and use your spells!';
-      G.voice.say((o.canRevive ? 'Oh no! Solve three math problems in a row to revive your tree!' : 'Oh no! Try again!') + tip);
+      G.voice.say((o.canRevive ? 'Oh no! Solve three math problems in a row to revive your tree!' : 'Oh no! Try again!') + tip, false, { cat: 'rewards' });
     }
   };
   UI.reviveChain = function (n, o) {
@@ -410,7 +410,7 @@
       icon: 'heart',
       onDone: ok => {
         if (!ok) { o.canRevive = false; G.Battle.s.revived = true; UI.results(o); return; }
-        if (n >= 2) { G.Battle.revive(); G.voice.say('Revived! You can do it!'); return; }
+        if (n >= 2) { G.Battle.revive(); G.voice.say('Revived! You can do it!', false, { cat: 'rewards' }); return; }
         UI.reviveChain(n + 1, o);
       }
     });
@@ -437,7 +437,7 @@
         if (got) cell.insertAdjacentHTML('beforeend', `<div class="cnt">×${rec.n}</div>`);
         if (got && rec.shiny) cell.insertAdjacentHTML('beforeend', `<svg class="ic shiny"><use href="#i-sparkle"/></svg>`);
         cell.insertAdjacentHTML('beforeend', `<div class="rar">${'<svg class="ic"><use href="#i-star"/></svg>'.repeat(s.rar)}</div>`);
-        cell.onclick = () => { G.AU.sfx.click(); if (!got) { G.voice.say('Not caught yet! Look for it on ' + (s.isl >= 0 ? G.ISLANDS[s.isl].n : 'any island. It is super rare') + '!'); return; } UI.slimeDetail(s); };
+        cell.onclick = () => { G.AU.sfx.click(); if (!got) { G.voice.say('Not caught yet! Look for it on ' + (s.isl >= 0 ? G.ISLANDS[s.isl].n : 'any island. It is super rare') + '!', false, { cat: 'help' }); return; } UI.slimeDetail(s); };
         grid.appendChild(cell);
       });
     } else {
@@ -446,7 +446,7 @@
         const cell = U.el('div', 'dcell' + (open ? '' : ' unk')); const cv = U.canvas(240, 240); UI.portrait(cv, id, 0, { scale: 2, y: 228 }); if (!open) cv.style.filter = 'brightness(0) opacity(.25)';
         cell.appendChild(cv); cell.insertAdjacentHTML('beforeend', `<div class="dn">${open ? U.esc(id === 'hero' ? d.heroName : F.name) : '???'}</div>`);
         const forms = F.forms.filter((f, i) => d.forms[id + i] || i === 0).length; if (open) cell.insertAdjacentHTML('beforeend', `<div class="cnt">${forms}/${F.forms.length}</div>`);
-        cell.onclick = () => { G.AU.sfx.click(); if (!open) { G.voice.say('Keep winning levels to meet this friend!'); return; } UI.friendDetail(id); };
+        cell.onclick = () => { G.AU.sfx.click(); if (!open) { G.voice.say('Keep winning levels to meet this friend!', false, { cat: 'help' }); return; } UI.friendDetail(id); };
         grid.appendChild(cell);
       });
     }
@@ -469,17 +469,17 @@
       if (a === 'x') { close(); UI.dex('slimes'); }
       else if (a === 'name') {
         const v = document.getElementById('sd-name').value.trim().slice(0, 16); const first = !rec.name && v;
-        rec.name = v; if (first) { d.gems += 5; G.AU.sfx.evolve(); UI.burst(640, 300, 40); G.voice.say(`${v}! Naming it made it glow! Plus 5 gems!`); } else G.voice.say(v || s.n);
+        rec.name = v; if (first) { d.gems += 5; G.AU.sfx.evolve(); UI.burst(640, 300, 40); G.voice.say(`${v}! Naming it made it glow! Plus 5 gems!`, false, { cat: 'chatter' }); } else G.voice.say(v || s.n, false, { cat: 'chatter' });
         G.Save.save(); UI.refreshGems();
       }
-      else if (a === 'power') { d.heroPower = s.power; G.Save.save(); G.AU.sfx.evolve(); G.voice.say(`${d.heroName} copied ${P.n}! ${P.say}`); close(); UI.slimeDetail(s); }
+      else if (a === 'power') { d.heroPower = s.power; G.Save.save(); G.AU.sfx.evolve(); G.voice.say(`${d.heroName} copied ${P.n}! ${P.say}`, false, { cat: 'chatter' }); close(); UI.slimeDetail(s); }
       else if (a === 'shiny') { rec.showShiny = !rec.showShiny; G.Save.save(); close(); UI.slimeDetail(s); }
     }, () => UI.dex('slimes'));
     const big = m.el.querySelector('#sd-big'); big.appendChild(UI.rareCanvas(560, s.id, rec.showShiny));
     const likes = m.el.querySelector('#sd-likes'); s.likes.forEach(l => { const e = U.el('div', 'like'); e.appendChild(UI.likeCanvas(l, 112)); e.appendChild(U.el('span', '', G.LIKES[l])); likes.appendChild(e); });
     m.el.querySelector('.facts').appendChild(UI.speak(`${rec.name || s.n}. Jiggle: ${s.jiggle}. Likes ${s.likes.map(l => G.LIKES[l]).join(', ')}. ${s.line}`));
     document.getElementById('sd-name').addEventListener('pointerdown', e => e.stopPropagation());
-    G.voice.say(`${rec.name || s.n}! ${s.line}`, false, { pri: 0 });
+    G.voice.say(`${rec.name || s.n}! ${s.line}`, false, { cat: 'chatter', pri: 0 });
   };
   UI.friendDetail = function (id) {
     const d = G.Save.d; const F = G.FRIENDS[id]; const facts = G.friendFacts[id];
@@ -492,13 +492,13 @@
     h += `</div></div>`;
     const m = UI.modal(h, (a, close) => {
       if (a === 'x') { close(); UI.dex('friends'); }
-      else if (a === 'name') { const v = document.getElementById('fd-name').value.trim().slice(0, 16); if (v) { d.heroName = v; G.Save.save(); G.voice.say(v + '!'); } }
+      else if (a === 'name') { const v = document.getElementById('fd-name').value.trim().slice(0, 16); if (v) { d.heroName = v; G.Save.save(); G.voice.say(v + '!', false, { cat: 'chatter' }); } }
     }, () => UI.dex('friends'));
     const big = m.el.querySelector('#fd-big'); const cv = U.canvas(560, 560); big.appendChild(cv);
     const redraw = () => { let form = 0; F.forms.forEach((n, i) => { if (d.forms[id + i]) form = i; }); if (id === 'drake' || id === 'capy' || id === 'cat' || id === 'snaggle') form = Math.min(form, F.forms.length - 1); UI.portrait(cv, id, UI._fdForm == null ? 0 : UI._fdForm, { scale: 4, y: 520 }); };
     UI._fdForm = 0; redraw();
     // form cycling on tap of big portrait
-    big.style.cursor = 'pointer'; big.onclick = () => { const seen = F.forms.map((n, i) => i).filter(i => d.forms[id + i] || i === 0); const k = seen.indexOf(UI._fdForm); UI._fdForm = seen[(k + 1) % seen.length]; G.AU.sfx.tok(); redraw(); G.voice.say(F.forms[UI._fdForm]); };
+    big.style.cursor = 'pointer'; big.onclick = () => { const seen = F.forms.map((n, i) => i).filter(i => d.forms[id + i] || i === 0); const k = seen.indexOf(UI._fdForm); UI._fdForm = seen[(k + 1) % seen.length]; G.AU.sfx.tok(); redraw(); G.voice.say(F.forms[UI._fdForm], false, { cat: 'chatter' }); };
     const hats = m.el.querySelector('#fd-hats');
     d.hats.own.forEach(hid => {
       const t = U.el('div', 'dthumb' + ((d.hats.eq[id] || 'none') === hid ? ' sel' : ''));
@@ -512,14 +512,14 @@
       const own = [null].concat(G.SKINS.filter(s => s.f === id && d.skins.own.indexOf(s.id) >= 0).map(s => s.id));
       own.forEach(sid => {
         const t = U.el('div', 'dthumb' + ((d.skins.eq[id] || null) === sid ? ' sel' : '')); const pc = U.canvas(168, 168); UI.portrait(pc, id, 0, { scale: 1.3, y: 156, skin: sid, hat: 'none' }); pc.style.cssText = 'width:100%;height:100%'; t.appendChild(pc);
-        t.onclick = () => { d.skins.eq[id] = sid; G.Save.save(); G.AU.sfx.tok(); sk.querySelectorAll('.dthumb').forEach(x => x.classList.remove('sel')); t.classList.add('sel'); redraw(); if (sid) G.voice.say(G.SKIN[sid].n); };
+        t.onclick = () => { d.skins.eq[id] = sid; G.Save.save(); G.AU.sfx.tok(); sk.querySelectorAll('.dthumb').forEach(x => x.classList.remove('sel')); t.classList.add('sel'); redraw(); if (sid) G.voice.say(G.SKIN[sid].n, false, { cat: 'chatter' }); };
         sk.appendChild(t);
       });
       if (own.length === 1) sk.appendChild(U.el('div', 'sub', 'Find colors in the Goo Lab!'));
     }
     m.el.querySelector('.facts').appendChild(UI.speak(`${id === 'hero' ? d.heroName : F.name}. ${F.say} Teeth: ${facts.teeth}. ${facts.line}`));
     const ni = document.getElementById('fd-name'); if (ni) ni.addEventListener('pointerdown', e => e.stopPropagation());
-    G.voice.say(`${id === 'hero' ? d.heroName : F.name}! ${facts.line}`, false, { pri: 0 });
+    G.voice.say(`${id === 'hero' ? d.heroName : F.name}! ${facts.line}`, false, { cat: 'chatter', pri: 0 });
   };
 
   // ---------------- Goo Lab (capsules) ----------------
@@ -539,8 +539,8 @@
     side.appendChild(UI.speak('Mystery capsules have hats and colors for your friends. The super rare Golden Stitch Snaggle is in one of every 24 capsules!'));
     UI.labSt = { cracks: 0, state: 'idle', t: 0, col: U.pick(['#7fd6ff', '#ff9fcb', '#b9a2ff', '#8ff0c0', '#ffe27a']), shake: 0, prize: null };
     cv.onclick = () => UI.labTap();
-    low.querySelector('#lab-buy').onclick = () => { if (d.gems < 60) { G.AU.sfx.back(); UI.toast('gem', 'Need 60 gems'); G.voice.say('You need 60 gems. Win levels and catch slimes to get more!'); return; } d.gems -= 60; d.capsules++; G.AU.sfx.gem(); G.Save.save(); UI.refreshGems(); UI.labRefresh(); };
-    if (!d.capsules) G.voice.say('No capsules right now. Win levels to get more!'); else G.voice.say('Tap the capsule to crack it open!');
+    low.querySelector('#lab-buy').onclick = () => { if (d.gems < 60) { G.AU.sfx.back(); UI.toast('gem', 'Need 60 gems'); G.voice.say('You need 60 gems. Win levels and catch slimes to get more!', false, { cat: 'help' }); return; } d.gems -= 60; d.capsules++; G.AU.sfx.gem(); G.Save.save(); UI.refreshGems(); UI.labRefresh(); };
+    if (!d.capsules) G.voice.say('No capsules right now. Win levels to get more!', false, { cat: 'help' }); else G.voice.say('Tap the capsule to crack it open!', false, { cat: 'help' });
   };
   UI.labRefresh = function () { const n = document.querySelector('#lab-n span'); if (n) n.textContent = G.Save.d.capsules; };
   UI.labRoll = function () {
@@ -555,7 +555,7 @@
   UI.labTap = function () {
     const d = G.Save.d; const L = UI.labSt; G.AU.init();
     if (L.state === 'reveal') { if (L.t < .8) return; L.state = 'idle'; L.cracks = 0; L.col = U.pick(['#7fd6ff', '#ff9fcb', '#b9a2ff', '#8ff0c0', '#ffe27a']); document.getElementById('lab-prize').style.display = 'none'; return; }
-    if (d.capsules <= 0) { G.AU.sfx.back(); UI.toast('capsule', 'No capsules!'); G.voice.say('No capsules left! Win levels, or trade 60 gems for one.'); return; }
+    if (d.capsules <= 0) { G.AU.sfx.back(); UI.toast('capsule', 'No capsules!'); G.voice.say('No capsules left! Win levels, or trade 60 gems for one.', false, { cat: 'help' }); return; }
     L.cracks++; L.shake = .4; G.AU.sfx.crackEgg(L.cracks);
     if (L.cracks >= 3) {
       d.capsules--; const p = UI.labRoll(); L.prize = p; L.state = 'reveal'; L.t = 0; let dup = false;
@@ -576,7 +576,7 @@
       else G.PX.drawInto(pc, G.PX.likeSpr('coin'), { square: true, pad: 4 });
       pc.style.cssText = 'width:160px;height:160px'; box.appendChild(pc);
       box.insertAdjacentHTML('beforeend', `<div class="h2" style="font-size:24px">${U.esc(name)}</div>${dup ? `<div class="sub">Already have it! +${10 * p.rar} ${U.icon('gem')}</div>` : (p.k !== 'gems' ? `<div class="sub">Put it on in the Slime-dex!</div>` : '')}`);
-      G.voice.say((p.rar >= 4 ? 'WOW! Ultra rare! ' : p.rar >= 3 ? 'Super rare! ' : '') + name + '!' + (dup ? ' You already have it, so you get gems instead!' : ''));
+      G.voice.say((p.rar >= 4 ? 'WOW! Ultra rare! ' : p.rar >= 3 ? 'Super rare! ' : '') + name + '!' + (dup ? ' You already have it, so you get gems instead!' : ''), false, { cat: 'rewards' });
     }
   };
   UI.labDraw = function (now, dt) {
@@ -602,21 +602,96 @@
   // ---------------- settings ----------------
   UI.settings = function () {
     const d = G.Save.d; const s = d.settings;
-    const ex = { 1: '5 + 3', 2: '34 + 18', 3: '7 × 8', 4: '9 × 12', 5: '¾ of 20', 6: '14 × 12', 7: '25% of 40' };
+    const ex = { 1: '9 + 4', 2: '27 + 15', 3: '6 × 7', 4: '8 × 9', 5: '24 × 3', 6: '13 × 11', 7: '50% of 60' };
     const h = `<div class="set"><div class="h1">Settings</div>
       <div class="setrow">${U.icon('music', 'lbl')}<span>Music</span><span class="sp"></span><div class="seg"><button class="btn ${s.music ? 'green' : 'white'}" data-a="music">${s.music ? 'On' : 'Off'}</button></div></div>
       <div class="setrow">${U.icon('sound', 'lbl')}<span>Sounds</span><span class="sp"></span><div class="seg"><button class="btn ${s.sfx ? 'green' : 'white'}" data-a="sfx">${s.sfx ? 'On' : 'Off'}</button></div></div>
-      <div class="setrow">${U.icon('voice', 'lbl')}<span>Talking</span><span class="sp"></span><div class="seg"><button class="btn ${s.voice ? 'green' : 'white'}" data-a="voice">${s.voice ? 'On' : 'Off'}</button></div></div>
+      <div class="setrow">${U.icon('voice', 'lbl')}<span>Talking</span><span class="sp"></span><div class="seg"><button class="btn lav" data-a="talk" title="What to talk about">${U.icon('gear')}<span>Topics</span></button><button class="btn ${s.voice ? 'green' : 'white'}" data-a="voice">${s.voice ? 'On' : 'Off'}</button></div></div>
+      <div class="setrow">${U.icon('hand', 'lbl')}<span>Hint arrows</span><span class="sp"></span><div class="seg"><button class="btn ${s.arrows !== false ? 'green' : 'white'}" data-a="arrows">${s.arrows !== false ? 'On' : 'Off'}</button></div></div>
       <div class="setrow" style="flex-wrap:wrap">${U.icon('star', 'lbl')}<span>Math</span><span class="sp"></span><div class="seg">${[1, 2, 3, 4, 5, 6, 7].map(i => `<button class="btn ${s.math === i ? 'yel' : 'white'}" data-a="m${i}">${i}</button>`).join('')}</div><div class="sub" style="width:100%;text-align:right">like: <b>${ex[s.math]}</b> (it adjusts as you play)</div></div>
       <div class="row" style="justify-content:space-between"><button class="btn white small" data-a="full">${U.icon('full')}Full screen</button><button class="btn red small" data-a="reset">${U.icon('trash')}Reset</button><button class="btn green" data-a="x">${U.icon('check')}</button></div></div>`;
     UI.modal(h, (a, close) => {
       if (a === 'x') { close(); return; }
       if (a === 'music' || a === 'sfx' || a === 'voice') { s[a] = !s[a]; G.AU.applyVol(); if (a === 'music' && s.music && !G.AU.mus.name) G.AU.playMusic(UI.cur === 'battle' ? G.Battle.musName() : 'title'); }
       else if (a[0] === 'm' && a.length === 2) { s.math = +a[1]; d.mathLv = s.math; G.voice.say('Math level ' + s.math, true); }
+      else if (a === 'talk') { close(); UI.talkSettings(); return; }
+      else if (a === 'arrows') { s.arrows = s.arrows === false; UI.hint(null); }
       else if (a === 'full') { UI.fullscreen(); }
       else if (a === 'reset') { close(); UI.confirmReset(); return; }
       G.Save.save(); close(); UI.settings();
     }, () => { });
+  };
+  // ---------------- hint arrows ----------------
+  // A bouncing pixel arrow that points at the next thing to tap. Handy with talking switched off.
+  // UI.hintTick() runs every frame and picks at most one target; Settings > Hint arrows turns it off.
+  UI.lastInput = performance.now();
+  window.addEventListener('pointerdown', () => { UI.lastInput = performance.now(); }, true);
+  UI.hint = function (target) {
+    let el = UI._arrow;
+    if (!target || G.Save.d.settings.arrows === false) { if (el) el.style.display = 'none'; return; }
+    if (!el || !el.isConnected) {
+      el = UI._arrow = U.el('div', 'harrow', `<svg viewBox="0 0 11 12" shape-rendering="crispEdges"><path d="M3 0h5v6h3l-5.5 6L0 6h3z" fill="#140f26"/><path d="M4 1h3v6h2l-3.5 4L2 7h2z" fill="#ffd84a"/><path d="M4 1h1v6H4z" fill="#fff7c2"/></svg>`);
+    }
+    if (el.parentNode !== document.getElementById('ui') || el.nextSibling) document.getElementById('ui').appendChild(el); // keep it on top of new modals
+    // target: a DOM element, or {x, t, b} in stage units (t/b = top and bottom of the thing)
+    let x, t, b, l = null;
+    if (target.getBoundingClientRect) {
+      const r = target.getBoundingClientRect(); if (!r.width) { el.style.display = 'none'; return; }
+      const [x0, y0] = G.main.toStage(r.left, r.top), [x1, y1] = G.main.toStage(r.right, r.bottom); x = (x0 + x1) / 2; t = y0; b = y1;
+      if (x0 > 1030 && x1 - x0 < 200) l = [x0, (y0 + y1) / 2]; // things in the battle panel: point from the left
+    } else { x = target.x; t = target.t; b = target.b; }
+    const mode = l ? 'right' : t < 70 ? 'up' : 'down';
+    el.classList.toggle('up', mode === 'up'); el.classList.toggle('right', mode === 'right');
+    el.style.display = '';
+    if (mode === 'right') { el.style.left = Math.round(l[0] - 50) + 'px'; el.style.top = Math.round(l[1] - 22) + 'px'; }
+    else { el.style.left = Math.round(x - 22) + 'px'; el.style.top = Math.round(mode === 'up' ? b + 4 : t - 52) + 'px'; }
+  };
+  UI.hintTarget = function () {
+    const d = G.Save.d; const q = sel => document.querySelector(sel); const idle = (performance.now() - UI.lastInput) / 1000;
+    if (G.Math.open) return null;
+    // big moments + popups first
+    const copy = q('.showcase .gcopy .btn.green'); if (copy) return copy;
+    if (q('.teach')) return idle > 2 ? q('.teach .btn.green') : null;
+    const mods = document.querySelectorAll('#ui > .modal'); const modal = mods.length ? mods[mods.length - 1].querySelector('.card') : null;
+    if (modal) {
+      if (idle < 3) return null;
+      return ['#gok', '#gbox', '[data-a="play"]', '[data-a="next"]', '[data-a="go"]'].map(k => modal.querySelector(k)).find(e => e && e.offsetWidth > 0) || null;
+    }
+    if (UI.cur === 'map') return idle > 5 ? q('.lvnode.cur') : null;
+    if (UI.cur !== 'battle' || !G.Battle.s) return null;
+    const B = G.Battle, s = B.s; if (s.over || s.tut || s.show || s.teach) return null;
+    const rare = s.rares.find(r => r.alive && !r.catching); if (rare) return { x: rare.x, t: rare.y - 82, b: rare.y + 14 };
+    if (!s.heroPlaced && !s.place) return s.cards.hero;
+    if (s.place) return null;
+    if (s.lives / s.maxLives < .5 && s.en.length > 3) { for (const k in s.spellEls) { if (k !== 'rain' && s.spellEls[k].classList.contains('ready')) return s.spellEls[k]; } }
+    if (!s.active) {
+      // a friend she has never tried yet and can afford right now
+      const fresh = G.FRIEND_ORDER.find(id => id !== 'hero' && id !== 'doodle' && d.unlocked.friends.indexOf(id) >= 0 && !d.forms[id + '0'] && s.coins >= G.FRIENDS[id].cost);
+      if (fresh && idle > 1.5) return s.cards[fresh];
+      if (idle > (s.wave === 0 ? 2.5 : 5)) return q('#b-go');
+    }
+    return null;
+  };
+  UI.hintTick = function () {
+    if (G.Save.d.settings.arrows === false) { if (UI._arrow) UI._arrow.style.display = 'none'; return; }
+    let t = null; try { t = UI.hintTarget(); } catch (e) { t = null; }
+    UI.hint(t);
+  };
+
+  // Talking topics: switch each kind of narration on or off
+  UI.talkSettings = function () {
+    const d = G.Save.d; const s = d.settings; const t = s.talk || (s.talk = {});
+    const tiles = G.VOICE_CATS.map(c => { const on = t[c.id] !== false; return `<button class="btn ttile ${on ? 'green' : 'white'}" data-a="c_${c.id}">${U.icon(c.icon)}<span>${U.esc(c.n)}</span><b>${on ? 'On' : 'Off'}</b></button>`; }).join('');
+    const h = `<div class="set talkset"><div class="h1" style="text-align:center">What should I talk about?</div>
+      ${s.voice ? '' : `<div class="sub" style="text-align:center">Talking is off right now. Turn it on in Settings.</div>`}
+      <div class="tgrid">${tiles}</div>
+      <div class="row" style="justify-content:space-between"><button class="btn white small" data-a="none">${U.icon('mute')}All off</button><button class="btn white small" data-a="all">${U.icon('sound')}All on</button><button class="btn green" data-a="x">${U.icon('check')}</button></div></div>`;
+    UI.modal(h, (a, close) => {
+      if (a === 'x') { close(); UI.settings(); return; }
+      if (a === 'all' || a === 'none') G.VOICE_CATS.forEach(c => t[c.id] = a === 'all');
+      else if (a.slice(0, 2) === 'c_') { const id = a.slice(2); t[id] = t[id] === false; const c = G.VOICE_CATS.find(x => x.id === id); if (t[id] && s.voice) G.voice.say(c.say, true); else G.voice.say(c.n + ' off.', true); }
+      G.Save.save(); close(); UI.talkSettings();
+    }, () => UI.settings());
   };
   UI.confirmReset = function () {
     const m = UI.modal(`<div class="col" style="width:520px;gap:16px"><div class="h2">Erase ALL progress?</div><div class="sub">Grown-ups: hold the red button for 3 seconds.</div><button class="btn huge red" id="rs-hold">${U.icon('trash')}<span>Hold</span></button><div class="mtimer"><i id="rs-bar" style="width:0%"></i></div><button class="btn white" data-a="x">${U.icon('back')}</button></div>`, (a, close) => close());
