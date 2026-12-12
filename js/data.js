@@ -111,14 +111,79 @@
       ]
     }
   };
-  G.FRIEND_ORDER = ['hero', 'capy', 'cat', 'snaggle', 'drake', 'doodle'];
+  // ---- more of the Snaggle family: funny-ugly plush monsters with real teeth ----
+  F.gobble = {
+    id: 'gobble', name: 'Gobbles', cost: 220, r: 22,
+    say: 'Gobbles is a lumpy monster with a giant underbite! It slurps up slimes and pulls them backwards down the path!',
+    forms: ['Gobbles', 'Gobblegut', 'Hoover Gob', 'Gobstopper'],
+    lv: [
+      { form: 0, kind: 'breath', proj: 'slurp', range: 108, rate: 1.15, dmg: 1, dt: 'pop', cone: 70, maxHits: 7, pull: 22 },
+      { cost: 140, form: 0, kind: 'breath', proj: 'slurp', range: 115, rate: 1.0, dmg: 1, dt: 'pop', cone: 72, maxHits: 8, pull: 26, tag: 'Bigger slurps' },
+      { cost: 320, form: 1, evo: 1, kind: 'breath', proj: 'slurp', range: 120, rate: 1.0, dmg: 2, dt: 'pop', cone: 75, maxHits: 9, pull: 30, tag: 'Slurps harder' },
+      { cost: 420, form: 1, kind: 'breath', proj: 'slurp', range: 128, rate: 0.85, dmg: 2, dt: 'pop', cone: 80, maxHits: 10, pull: 34, tag: 'Super suction' },
+      [
+        { cost: 1200, form: 2, evo: 1, kind: 'breath', proj: 'slurp', range: 150, rate: 0.8, dmg: 3, dt: 'pop', cone: 100, maxHits: 18, pull: 60, tag: 'Sucks whole crowds of slimes backwards' },
+        { cost: 1100, form: 3, evo: 1, kind: 'breath', proj: 'slurp', range: 128, rate: 0.6, dmg: 5, dt: 'chomp', armorX: 3, cone: 70, maxHits: 10, pull: 30, stun: 0.5, tag: 'Jawbreaker bites crack rocks and stun slimes' }
+      ]
+    ]
+  };
+  F.stitch = {
+    id: 'stitch', name: 'Stitches', cost: 190, r: 20,
+    say: 'Stitches is a patchwork rag doll monster! It throws sharp buttons that pin slimes in place for a moment.',
+    forms: ['Stitches', 'Patchwork Pal', 'Button Blaster', 'Needlenose'],
+    lv: [
+      { form: 0, kind: 'shoot', proj: 'button', range: 160, rate: 0.9, dmg: 1, dt: 'pop', pierce: 3, spd: 700, pin: 0.25 },
+      { cost: 110, form: 0, kind: 'shoot', proj: 'button', range: 165, rate: 0.8, dmg: 1, dt: 'pop', pierce: 4, spd: 720, pin: 0.3, tag: 'Sharper buttons' },
+      { cost: 300, form: 1, evo: 1, kind: 'shoot', proj: 'button', range: 170, rate: 0.7, dmg: 1, dt: 'pop', pierce: 6, spd: 740, pin: 0.35, count: 2, spread: 0.12, tag: 'Two buttons at once' },
+      { cost: 400, form: 1, kind: 'shoot', proj: 'button', range: 175, rate: 0.6, dmg: 2, dt: 'pop', pierce: 6, spd: 760, pin: 0.4, count: 2, spread: 0.12, tag: 'Super stitches' },
+      [
+        { cost: 1150, form: 2, evo: 1, kind: 'shoot', proj: 'button', range: 175, rate: 0.45, dmg: 2, dt: 'pop', pierce: 8, spd: 780, pin: 0.4, count: 4, spread: 0.16, tag: 'A whole spray of buttons' },
+        { cost: 1250, form: 3, evo: 1, kind: 'shoot', proj: 'needle', range: 300, rate: 0.9, dmg: 6, dt: 'magic', pierce: 12, spd: 1300, pin: 0.8, detect: 1, tag: 'Super long needle shots crack rocks and see ghosts' }
+      ]
+    ]
+  };
+  F.sock = {
+    id: 'sock', name: 'Sockett', cost: 160, r: 20,
+    say: 'Sockett is a sock puppet monster with real teeth! It drops stinky socks on the path, and slimes that bounce on them go pop!',
+    forms: ['Sockett', 'Sockzilla', 'Laundry Day', 'Stinkysock'],
+    lv: [
+      { form: 0, kind: 'trap', range: 95, rate: 2.4, dmg: 1, dt: 'pop', pierce: 5, maxTraps: 6, life: 25 },
+      { cost: 110, form: 0, kind: 'trap', range: 100, rate: 2.0, dmg: 1, dt: 'pop', pierce: 6, maxTraps: 8, life: 25, tag: 'More socks' },
+      { cost: 280, form: 1, evo: 1, kind: 'trap', range: 105, rate: 1.7, dmg: 1, dt: 'pop', pierce: 8, maxTraps: 10, life: 28, tag: 'Bigger socks' },
+      { cost: 380, form: 1, kind: 'trap', range: 110, rate: 1.4, dmg: 1, dt: 'pop', pierce: 10, maxTraps: 12, life: 28, tag: 'Stinkier socks' },
+      [
+        { cost: 1000, form: 2, evo: 1, kind: 'trap', range: 115, rate: 0.65, dmg: 2, dt: 'pop', pierce: 14, maxTraps: 24, life: 30, tag: 'Socks everywhere' },
+        { cost: 1100, form: 3, evo: 1, kind: 'trap', range: 110, rate: 1.1, dmg: 3, dt: 'blast', pierce: 18, stun: 0.6, maxTraps: 14, life: 30, tag: 'Stinky socks crack rocks and make slimes dizzy' }
+      ]
+    ]
+  };
+  F.honk = {
+    id: 'honk', name: 'Honkle', cost: 280, r: 22,
+    say: 'Honkle has a giant squeaky nose! Its huge HONK pops every slime around it at once.',
+    forms: ['Honkle', 'Big Honk', 'Tuba Honkle', 'Lullaby Honkle'],
+    lv: [
+      { form: 0, kind: 'pulse', range: 85, rate: 1.6, dmg: 1, dt: 'pop', maxHits: 10 },
+      { cost: 150, form: 0, kind: 'pulse', range: 92, rate: 1.45, dmg: 1, dt: 'pop', maxHits: 12, tag: 'Louder honks' },
+      { cost: 340, form: 1, evo: 1, kind: 'pulse', range: 100, rate: 1.3, dmg: 2, dt: 'pop', maxHits: 14, stun: 0.2, tag: 'Honks make slimes jump' },
+      { cost: 440, form: 1, kind: 'pulse', range: 108, rate: 1.1, dmg: 2, dt: 'pop', maxHits: 16, stun: 0.25, tag: 'Even louder' },
+      [
+        { cost: 1300, form: 2, evo: 1, kind: 'pulse', range: 120, rate: 0.85, dmg: 5, dt: 'blast', maxHits: 24, push: 30, tag: 'BWAAAMP! Cracks rocks and blows slimes back' },
+        { cost: 1050, form: 3, evo: 1, kind: 'pulse', range: 125, rate: 1.2, dmg: 2, dt: 'pop', maxHits: 20, stun: 1.0, slow: 0.3, detect: 1, tag: 'Sings slimes to sleep and sees ghosts' }
+      ]
+    ]
+  };
+  G.FRIEND_ORDER = ['hero', 'capy', 'cat', 'snaggle', 'drake', 'doodle', 'gobble', 'stitch', 'sock', 'honk'];
   G.friendFacts = {
     hero: { teeth: '0 (gums only!)', likes: ['bubble', 'cupcake', 'star'], line: 'Gulps first, asks later.' },
     capy: { teeth: '20 (very chill)', likes: ['orange', 'bath', 'leaf'], line: 'Friends with literally everyone.' },
     cat: { teeth: '30 tiny ones', likes: ['yarn', 'fish', 'moon'], line: 'Sees ghosts. Ignores you anyway.' },
     snaggle: { teeth: '14 (6 top, 8 bottom)', likes: ['sock', 'tuba', 'pickle'], line: 'Burps louder than a tuba.' },
     drake: { teeth: '24 + 2 fangs', likes: ['flame', 'rock', 'star'], line: 'Scales change color with its mood!' },
-    doodle: { teeth: 'You decide!', likes: ['flower', 'rainbow', 'star'], line: 'Drawn with love by you.' }
+    doodle: { teeth: 'You decide!', likes: ['flower', 'rainbow', 'star'], line: 'Drawn with love by you.' },
+    gobble: { teeth: '9 (almost all on the bottom!)', likes: ['cupcake', 'bubble', 'pickle'], line: 'Has never met a slime it did not slurp.' },
+    stitch: { teeth: '16 (sewn in by hand)', likes: ['yarn', 'sock', 'star'], line: 'Made from seven old pajamas.' },
+    sock: { teeth: '12 sock teeth', likes: ['sock', 'puddle', 'tuba'], line: 'Escaped from a dryer. Still looking for its twin.' },
+    honk: { teeth: '2 GIANT ones', likes: ['tuba', 'opera', 'cloud'], line: 'Honks when happy. Honks when sad. Always honks.' }
   };
 
   // Hero levels (auto-level by XP)
@@ -229,23 +294,23 @@
     lv('1-2', 0, 'B', 0, 12, 1.12, { n: 'Petal Pass', traits: ['zippy', 'ghost'], ghostFrom: 7, reward: { friends: ['doodle'], spells: ['freeze'], kits: ['sunflowers'], blocks: ['pinkwool', 'tulip'] } }),
     lv('1-3', 0, 'C', 0, 14, 1.12, { n: 'Daisy Spiral', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 5, rockyFrom: 7, reward: { kits: ['cherry'], blocks: ['cherryleaf', 'mushroom'] } }),
     lv('1-4', 0, 'D', 0, 15, 1.2, { n: 'Two Bridges', traits: ['zippy', 'ghost', 'rocky'], ghostFrom: 4, rockyFrom: 5, boss: 1, reward: { friends: ['drake'], endless: true, blocks: ['lavwool'] } }),
-    lv('2-1', 1, 'E', 0, 15, 1.4, { n: 'Steamy Switchbacks', traits: T2, ghostFrom: 4, rockyFrom: 5, bubbleFrom: 4, reward: { spells: ['rain'], blocks: ['bamboo', 'paper'] } }),
+    lv('2-1', 1, 'E', 0, 15, 1.4, { n: 'Steamy Switchbacks', traits: T2, ghostFrom: 4, rockyFrom: 5, bubbleFrom: 4, reward: { friends: ['gobble'], spells: ['rain'], blocks: ['bamboo', 'paper'] } }),
     lv('2-2', 1, 'A', 1, 16, 1.52, { n: 'Yuzu Grove', traits: T2, ghostFrom: 3, rockyFrom: 4, bubbleFrom: 2, reward: { branch: ['capy'], kits: ['hydrangea'], blocks: ['snow', 'ice'] } }),
-    lv('2-3', 1, 'F', 0, 18, 1.65, { n: 'Hot Spring Cross', traits: T2, ghostFrom: 3, rockyFrom: 3, bubbleFrom: 2, reward: { branch: ['cat'], blocks: ['lamp', 'sunflower'] } }),
+    lv('2-3', 1, 'F', 0, 18, 1.65, { n: 'Hot Spring Cross', traits: T2, ghostFrom: 3, rockyFrom: 3, bubbleFrom: 2, reward: { friends: ['stitch'], branch: ['cat'], blocks: ['lamp', 'sunflower'] } }),
     lv('2-4', 1, 'C', 1, 20, 1.8, { n: 'Bonsai Summit', traits: T2, ghostFrom: 2, rockyFrom: 3, bubbleFrom: 2, boss: 1, reward: { kits: ['bonsai'], blocks: ['crystal'] } }),
-    lv('3-1', 2, 'B', 1, 18, 1.97, { n: 'Glitter Steps', traits: T3, ghostFrom: 2, rockyFrom: 2, bubbleFrom: 3, hopFrom: 4, reward: { kits: ['succulent'], blocks: ['gold', 'glowshroom'] } }),
+    lv('3-1', 2, 'B', 1, 18, 1.97, { n: 'Glitter Steps', traits: T3, ghostFrom: 2, rockyFrom: 2, bubbleFrom: 3, hopFrom: 4, reward: { friends: ['sock'], branch: ['gobble'], kits: ['succulent'], blocks: ['gold', 'glowshroom'] } }),
     lv('3-2', 2, 'G', 0, 18, 2.07, { n: 'Crystal Dash', traits: T3, ghostFrom: 2, rockyFrom: 2, bubbleFrom: 2, hopFrom: 2, reward: { branch: ['snaggle'], blocks: ['obsidian'] } }),
-    lv('3-3', 2, 'D', 1, 20, 2.17, { n: 'Geode Bridges', traits: T3, ghostFrom: 1, rockyFrom: 2, bubbleFrom: 2, hopFrom: 2, reward: { kits: ['orchid'], blocks: ['mintwool'] } }),
+    lv('3-3', 2, 'D', 1, 20, 2.17, { n: 'Geode Bridges', traits: T3, ghostFrom: 1, rockyFrom: 2, bubbleFrom: 2, hopFrom: 2, reward: { friends: ['honk'], branch: ['stitch'], kits: ['orchid'], blocks: ['mintwool'] } }),
     lv('3-4', 2, 'H', 0, 22, 2.3, { n: 'Orchid Lagoon', traits: T3, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 2, boss: 1, reward: { branch: ['drake'], blocks: ['lava'] } }),
-    lv('4-1', 3, 'F', 1, 20, 2.48, { n: 'Ember Trail', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 4, reward: { kits: ['lily'], blocks: ['basalt'] } }),
+    lv('4-1', 3, 'F', 1, 20, 2.48, { n: 'Ember Trail', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 4, reward: { branch: ['sock'], kits: ['lily'], blocks: ['basalt'] } }),
     lv('4-2', 3, 'G', 1, 22, 2.6, { n: 'Dragon Stairs', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 2, boss: 1, reward: { branch: ['doodle'], blocks: ['rainbow'] } }),
-    lv('4-3', 3, 'H', 1, 24, 2.72, { n: 'Thunder Ridge', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 2, reward: { blocks: ['star'], hats: ['viking'] } }),
+    lv('4-3', 3, 'H', 1, 24, 2.72, { n: 'Thunder Ridge', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 2, reward: { branch: ['honk'], blocks: ['star'], hats: ['viking'] } }),
     lv('4-4', 3, 'E', 1, 25, 2.85, { n: 'Wisteria Crown', traits: T4, ghostFrom: 1, rockyFrom: 1, bubbleFrom: 1, hopFrom: 1, regrowFrom: 1, boss: 2, reward: { kits: ['wisteria'], hats: ['halo'] } })
   ];
   G.LV = {}; G.LEVELS.forEach((l, i) => { l.idx = i; G.LV[l.id] = l; });
   G.ENDLESS = lv('endless', 0, 'C', 0, 999, 1.0, { n: 'Sky Stampede', traits: ['zippy', 'ghost', 'rocky', 'bubble', 'hop', 'regrow'], ghostFrom: 6, rockyFrom: 8, bubbleFrom: 12, hopFrom: 16, regrowFrom: 22, endless: true });
   // Lv5 (the A/B choice) for each friend opens on a later island
-  G.BRANCH_AT = { capy: '2-2', cat: '2-3', snaggle: '3-2', drake: '3-4', doodle: '4-2' };
+  G.BRANCH_AT = { capy: '2-2', cat: '2-3', snaggle: '3-2', drake: '3-4', doodle: '4-2', gobble: '3-1', stitch: '3-3', sock: '4-1', honk: '4-3' };
   G.branchOpen = id => { const L = G.BRANCH_AT[id]; if (!L) return true; const r = G.Save.d.levels[L]; return !!(r && r.done); };
   // Hero Rank = levels won; the hero starts each battle a little stronger
   G.heroRank = () => { const lv = G.Save.d.levels; return Object.keys(lv).filter(k => lv[k] && lv[k].done).length; };

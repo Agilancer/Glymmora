@@ -92,6 +92,10 @@
   S.crunch = () => { if (!AU.ok('crunch', 0.04)) return; AU.noise({ f: 900, f2: 300, d: 0.14, v: 0.22, q: 0.9 }); AU.tone({ f: 140, f2: 70, d: 0.1, type: 'sine', v: 0.2 }); };
   S.boss = () => { AU.tone({ f: 90, f2: 55, d: 1.0, type: 'sawtooth', v: 0.12, vib: 7, vibAmt: 6, lp: 600 }); AU.noise({ f: 200, d: 0.9, v: 0.12, q: 0.6 }); };
   S.honk = () => { if (!AU.ok('honk', 0.5)) return; AU.tone({ f: 466, d: 0.1, type: 'square', v: 0.05, lp: 1800 }); AU.tone({ f: 466, d: 0.14, type: 'square', v: 0.05, lp: 1800, delay: 0.14 }); };
+  S.slurp = () => { if (!AU.ok('slurp', 0.25)) return; AU.noise({ f: 2400, f2: 500, d: 0.3, v: 0.1, q: 1.2 }); AU.tone({ f: 700, f2: 260, d: 0.22, type: 'sine', v: 0.08 }); };
+  S.squeak = () => { if (!AU.ok('squeak', 0.3)) return; AU.tone({ f: 980, f2: 1500, d: 0.09, type: 'square', v: 0.035, lp: 2600 }); AU.tone({ f: 1500, f2: 900, d: 0.12, type: 'square', v: 0.03, delay: 0.09, lp: 2600 }); };
+  S.tuba = () => { if (!AU.ok('tuba', 0.4)) return; AU.tone({ f: 87, d: 0.45, type: 'sawtooth', v: 0.1, lp: 700, vib: 5, vibAmt: 3 }); AU.tone({ f: 174, d: 0.4, type: 'square', v: 0.03, lp: 900 }); };
+  S.lull = () => { if (!AU.ok('lull', 0.5)) return; notes([79, 76, 72], { type: 'sine', v: 0.06, d: 0.35, gap: 0.12 }); };
   S.meow = () => { if (!AU.ok('meow', 0.4)) return; AU.tone({ f: 650, f2: 1050, d: 0.12, type: 'triangle', v: 0.08, slide: 0.1 }); AU.tone({ f: 1050, f2: 600, d: 0.22, type: 'triangle', v: 0.07, delay: 0.1 }); };
   S.crackEgg = (n) => { AU.noise({ f: 2200 + n * 300, d: 0.06, v: 0.25, q: 4 }); AU.tone({ f: 500 + n * 120, d: 0.08, type: 'triangle', v: 0.12 }); };
   S.hatch = () => { S.capture(); AU.noise({ f: 3000, f2: 800, d: 0.4, v: 0.12 }); };

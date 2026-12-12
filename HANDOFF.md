@@ -10,7 +10,7 @@ For the game's design and the reasons behind each feature, see `DESIGN.md`. The 
 
 Glymmora is a browser game for Lily, age 9, played on desktop or on a tablet held in landscape. It is a slime-catching tower defense game:
 
-- She places friends (hero slime, capybara, cat, a "Snaggle" plush monster, a dragonet, and a creature she draws herself) along a path to pop wild slimes.
+- She places friends (hero slime, capybara, cat, a dragonet, a creature she draws herself, and the Snaggle family of funny-ugly plush monsters: Snaggle, Gobbles, Stitches, Sockett and Honkle) along a path to pop wild slimes.
 - She solves math problems to cast spells and to capture rare slimes.
 - Captured slimes fill a Slime-dex.
 - Between levels she builds a block island, grows plant kits, opens capsules, and draws Doodles.
@@ -44,7 +44,7 @@ python3 -m http.server 8765    # then open http://localhost:8765/
 
 - The game is vanilla JS. Classic `<script>` tags share one global namespace, `window.G`.
 - The load order is set in `index.html`:
-  `util → audio → save → data → art (legacy) → pix → pixart → pxworld → pxplants → pxicons → mathmagic → battle → island → doodle → ui → main → debug`
+  `util → audio → save → data → art (legacy) → pix → pixart → pxplush → pxworld → pxplants → pxicons → mathmagic → battle → island → doodle → ui → main → debug`
 
 ### The stage
 
@@ -64,6 +64,7 @@ python3 -m http.server 8765    # then open http://localhost:8765/
 |---|---|
 | `js/pix.js` — `G.Pix` | The pixel engine. Includes a `Paint` class that shades spheres, tubes and bevels into 5-step hue-shifted ramps, plus Bayer dither, auto 1px outlines and stamps. Also: the `P.spr` sprite cache (LRU of 2500), `P.blit`, pixel primitives (`rect/dot/disc/oval/ring/line/twinkle`), crisp `P.text`, noise/fbm, and the `P.R` palette ramps. |
 | `js/pixart.js` — `G.PX` | All character art: hero (6 skins, 3 forms), capy, cat, snaggle, drake, doodle (a pixelised version of her drawing), wild slimes for tiers 1–8 with Rocky/Ghost variants and the King, 17 rare species plus shiny versions, 19 hats, projectiles and the "Likes" items. Also the DOM helpers `drawInto`, `portrait`, `rarePortrait` and `friendSpr`. |
+| `js/pxplush.js` | The four newer plush monsters (Gobbles, Stitches, Sockett, Honkle), their hat anchors, the button/needle projectiles and the dropped sock trap. Loaded after `pixart.js` and extends `G.PX`. |
 | `js/pxworld.js` — `G.PXW` | Terrain, paths, scenery and sky for the battle map, title and world map. The world-map island sprites and trail dots are here too. |
 | `js/pxplants.js` — `G.PXP` | The botanical kit plants (cherry blossom, bonsai, orchid, wisteria, and so on) at every health/build stage. |
 | `js/pxicons.js` — `G.PXI` | Pixel UI icons, generated once at boot (`G.PXI.ready`). |
@@ -144,6 +145,15 @@ The parent asked to wrap up and merge right away, so the overhaul was stopped pa
 7. **The real-input playthrough (`tools/playtest.js`) has never been run** against the new art. It drives a fresh save through the title, the intro and the whole 1-1 tutorial using only mouse and touch. Run it and fix anything that blocks.
 8. **Critic sign-off is still pending.** Two critics, each with about 20 years in the games industry, reviewed v1 and round 2. Their feedback was implemented, but they have not re-reviewed the pixel overhaul. Get both to approve: one covers art and UX, the other game design.
 9. **Not yet published** as a claude.ai artifact. Publish with title "Glymmora" and icon "game", and leave out `dev-*.html` and `tools/`.
+
+### Round 3 (parent feedback: math too hard, narrator options, more plush monsters)
+
+- **Easier math.** Every level in `mathmagic.js` uses smaller numbers and friendlier fractions. The adaptive level now climbs slower (+0.15 right, −0.5 wrong) and never goes more than one step above the Settings level (old saves are clamped on load). Rare slimes add at most +1.
+- **Narrator topics.** Every `G.voice.say` call carries a `cat` (`waves`, `newslime`, `rare`, `levelup`, `danger`, `math`, `rewards`, `help`, `chatter`; list in `G.VOICE_CATS`, `util.js`). Settings → Talking → *Topics* switches each one off (`settings.talk`). Tapped speaker buttons always speak. New lines: wave call-outs (`B.sayWave`), wave done, hero level ups, friend power-ups, tree-in-danger warnings (`B.dangerCheck`).
+- **Hint arrows.** `UI.hintTick()` (every frame) points a bouncing arrow at the one next thing to tap: a rare slime, the hero card, a ready spell when the tree is hurt, a friend she has never tried, the play button, popup buttons, the current map level. Settings → *Hint arrows* (`settings.arrows`).
+- **Four new plush monsters** (`data.js`): Gobbles (slurp cone that pulls slimes back; unlocks 2-1), Stitches (pinning buttons; 2-3), Sockett (drops sock traps on the path; 3-1) and Honkle (honk pulse around itself; 3-3). Their level-5 choices open on 3-1, 3-3, 4-1 and 4-3. Old saves get any friend from levels already won (`Save.upgrade`). New battle kinds: `pulse`, `trap`; `breath` gained `pull`/`stun`/`armorX`, shots gained `pin`. Stuns have a short immunity (`B.stunE`) and each slime can only be pulled back 180 units in total, so an uncrackable rocky slime can never be stuck forever.
+- The battle panel shows friends in 3 columns. Island roamers are drawn with the pixel friend sprites.
+- Balance (5 maxed copies + 1 cat, endless, ghosts removed): new monsters reach wave 40–54, like Capy 40, Whiskers 43, Drake 50.
 
 ## 5. Testing
 

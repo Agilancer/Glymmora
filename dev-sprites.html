@@ -3,7 +3,7 @@
 <style>body{background:#262b54;margin:0;padding:10px;font-family:monospace;color:#fff} canvas{image-rendering:pixelated} #sheet{display:block}</style></head>
 <body><canvas id="sheet"></canvas>
 <script>window.G = {};</script>
-<script src="js/util.js"></script><script src="js/data.js"></script><script src="js/pix.js"></script><script src="js/pixart.js"></script>
+<script src="js/util.js"></script><script src="js/data.js"></script><script src="js/pix.js"></script><script src="js/pixart.js"></script><script src="js/pxplush.js"></script>
 <script>
 const P = G.Pix, A = G.PX;
 const items = window.ITEMS || [];
@@ -13,5 +13,5 @@ function sheet(list, k, cols, bg) {
   list.forEach((s, i) => { const x = (i % cols) * cw, y = Math.floor(i / cols) * ch; c.fillStyle = (i + Math.floor(i / cols)) % 2 ? (bg || '#3a8a4a') : '#4a9a5a'; c.fillRect(x * k, y * k, cw * k, ch * k);
     c.drawImage(s.cv, (x + cw / 2 - s.pox) * k, (y + ch - 6 - s.poy) * k, s.pw * k, s.ph * k); });
 }
-window.render = function (code) { const list = eval(code); sheet(list, 4, 8); };
+window.render = function (code) { const list = eval(code); sheet(list, window.K || 4, window.COLS || 8); };
 </script></body></html>

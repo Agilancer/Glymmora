@@ -106,8 +106,8 @@
     el.appendChild(side);
     const tool = U.el('div', 'btool');
     const modes = U.el('div', 'bmodes');
-    const mP = U.el('button', 'btn green', U.icon('block')); mP.dataset.m = 'place'; mP.onclick = () => { s.mode = 'place'; G.AU.sfx.click(); I.refresh(); G.voice.say('Build mode'); };
-    const mB = U.el('button', 'btn red', U.icon('pick')); mB.dataset.m = 'break'; mB.onclick = () => { s.mode = 'break'; G.AU.sfx.click(); I.refresh(); G.voice.say('Break mode'); };
+    const mP = U.el('button', 'btn green', U.icon('block')); mP.dataset.m = 'place'; mP.onclick = () => { s.mode = 'place'; G.AU.sfx.click(); I.refresh(); G.voice.say('Build mode', false, { cat: 'help' }); };
+    const mB = U.el('button', 'btn red', U.icon('pick')); mB.dataset.m = 'break'; mB.onclick = () => { s.mode = 'break'; G.AU.sfx.click(); I.refresh(); G.voice.say('Break mode', false, { cat: 'help' }); };
     modes.appendChild(mP); modes.appendChild(mB); tool.appendChild(modes);
     const pal = U.el('div', 'palette'); pal.id = 'i-pal'; tool.appendChild(pal);
     el.appendChild(tool);
@@ -117,7 +117,7 @@
     const fr = ['hero'].concat(d.unlocked.friends).map(f => ({ k: 'fr', id: f }));
     ids.concat(fr).slice(0, 14).forEach((o, i) => { const p = I.randomSpot(); s.roam.push(Object.assign(o, { x: p[0] + .5, y: p[1] + .5, tx: p[0] + .5, ty: p[1] + .5, z: I.standZ(p[0], p[1]), t: Math.random() * 3, hop: 0, face: 1, wait: Math.random() * 2, joy: 0, id2: i })); });
     if (d.daily !== U.today()) { const p = I.randomSpot(); s.gift = { x: p[0] + .5, y: p[1] + .5 }; }
-    if (!d.tut.build) { d.tut.build = true; G.Save.save(); setTimeout(() => G.voice.say('This is your home island! Pick a block at the bottom, then tap to build. Tap your slimes to pet them!'), 400); }
+    if (!d.tut.build) { d.tut.build = true; G.Save.save(); setTimeout(() => G.voice.say('This is your home island! Pick a block at the bottom, then tap to build. Tap your slimes to pet them!', false, { cat: 'help' }), 400); }
   };
   I.close = function () { if (I.s) I.store(); I.s = null; I.k = null; };
   I.unlocked = id => G.Save.d.unlocked.blocks.indexOf(id) >= 0 || (G.BLOCK[id].kit && G.Save.d.kitsBuilt[id]);
@@ -132,7 +132,7 @@
       if (!un) e.insertAdjacentHTML('beforeend', `<div class="price">${U.icon('gem')}${price}</div>`);
       e.onclick = () => {
         if (!I.unlocked(b.id)) {
-          if (d.gems < price) { G.AU.sfx.back(); G.UI.toast('gem', `Need ${price} gems`); G.voice.say(`This block costs ${price} gems.`); return; }
+          if (d.gems < price) { G.AU.sfx.back(); G.UI.toast('gem', `Need ${price} gems`); G.voice.say(`This block costs ${price} gems.`, false, { cat: 'help' }); return; }
           G.UI.modal(`<div class="col" style="gap:12px;width:380px"><canvas id="buy-cv" width="160" height="170" style="width:120px;height:128px"></canvas><div class="h2">${U.esc(b.n)}</div><button class="btn huge yel" data-a="buy">${U.icon('gem')}<span>${price}</span></button><button class="btn white" data-a="x">${U.icon('close')}</button></div>`, (a, close) => {
             close(); if (a !== 'buy') return; d.gems -= price; d.unlocked.blocks.push(b.id); G.Save.save(); G.AU.sfx.gem(); G.UI.refreshGems(); I.s.sel = b.id; I.buildPalette();
           }, () => { });
@@ -206,6 +206,13 @@
     const hop = r.hop + (r.joy > 0 ? Math.abs(Math.sin(r.joy * 12)) * 18 : 0);
     let spr;
     if (r.k === 'sp') spr = A.rareSpr(r.id, r.shiny);
+    else if (G.PX.friendSpr) { // friends are pixel art: 1 art pixel = 1 screen pixel
+      const d = G.Save.d; const blink = ((now + r.id2) % 4) < .12; const ps = G.PX.friendSpr(r.id, 0, { hat: d.hats.eq[r.id] || 'none', skin: d.skins.eq[r.id], blink });
+      const inW = I.get(Math.floor(r.x), Math.floor(r.y), Math.round(r.z) - 1) === G.BLOCK.water.code;
+      ctx.save(); ctx.fillStyle = 'rgba(30,40,80,.2)'; A.E(ctx, x, y - HH, 14, 5); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y - HH + (inW ? 8 : 0) - hop)); ctx.scale(r.face, 1); ctx.drawImage(ps.cv, -ps.ox, -ps.oy, ps.w, ps.h); ctx.restore();
+      r.sx = x; r.sy = y - HH - 20; return;
+    }
     else { const d = G.Save.d; const blink = ((now + r.id2) % 4) < .12; spr = A.spr(`ir_${r.id}_${d.hats.eq[r.id]}_${d.skins.eq[r.id] || ''}_${blink ? 1 : 0}`, 130, 150, 65, 130, c => A.friend(c, r.id, 0, { hat: d.hats.eq[r.id], skin: d.skins.eq[r.id], blink, power: d.heroPower, img: r.id === 'doodle' && G.Doodle.current() ? G.Doodle.img(G.Doodle.current().id) : null })); }
     const inWater = I.get(Math.floor(r.x), Math.floor(r.y), Math.round(r.z) - 1) === G.BLOCK.water.code;
     ctx.save(); ctx.fillStyle = 'rgba(30,40,80,.2)'; A.E(ctx, x, y - HH, 14, 5); ctx.fill(); ctx.restore();
@@ -245,9 +252,9 @@
     if (type === 'move') { s.hover = I.target(px, py); if (s.hover && s.hover.place) { const [wx, wy] = unrot(s.hover.place[0], s.hover.place[1], s.r); if (I.get(wx, wy, s.hover.place[2])) s.hover.place = null; } return; }
     if (type !== 'up') return;
     // gift?
-    if (s.gift) { const [rx, ry] = rot(s.gift.x - .5, s.gift.y - .5, s.r); const z = I.standZ(Math.floor(s.gift.x), Math.floor(s.gift.y)); const [sx, sy] = scr(rx, ry, z); if (U.dist(px, py, sx, sy + BH - 30) < 40) { s.gift = null; const d = G.Save.d; d.daily = U.today(); const g = 15 + U.randi(0, 10); d.gems += g; d.capsules++; G.Save.save(); G.AU.sfx.gem(); G.UI.refreshGems(); G.UI.toast('gift', `+${g} gems, +1 capsule!`); G.voice.say(`A gift! ${g} gems and a capsule!`); for (let i = 0; i < 20; i++) s.fx.push({ k: 'dot', x: sx, y: sy, vx: (Math.random() - .5) * 300, vy: -Math.random() * 300, g: 600, life: 1, max: 1, col: U.pick(['#ffd23f', '#ff7eb6', '#5ec0ff']) }); return; } }
+    if (s.gift) { const [rx, ry] = rot(s.gift.x - .5, s.gift.y - .5, s.r); const z = I.standZ(Math.floor(s.gift.x), Math.floor(s.gift.y)); const [sx, sy] = scr(rx, ry, z); if (U.dist(px, py, sx, sy + BH - 30) < 40) { s.gift = null; const d = G.Save.d; d.daily = U.today(); const g = 15 + U.randi(0, 10); d.gems += g; d.capsules++; G.Save.save(); G.AU.sfx.gem(); G.UI.refreshGems(); G.UI.toast('gift', `+${g} gems, +1 capsule!`); G.voice.say(`A gift! ${g} gems and a capsule!`, false, { cat: 'rewards' }); for (let i = 0; i < 20; i++) s.fx.push({ k: 'dot', x: sx, y: sy, vx: (Math.random() - .5) * 300, vy: -Math.random() * 300, g: 600, life: 1, max: 1, col: U.pick(['#ffd23f', '#ff7eb6', '#5ec0ff']) }); return; } }
     // roamer?
-    for (const r of s.roam) { if (r.sx != null && U.dist(px, py, r.sx, r.sy) < 30) { r.joy = .8; G.AU.sfx[r.k === 'fr' && r.id === 'cat' ? 'meow' : 'pop'](3); for (let i = 0; i < 4; i++) s.fx.push({ k: 'heart', x: r.sx + (Math.random() - .5) * 30, y: r.sy - 10, vx: (Math.random() - .5) * 40, vy: -60 - Math.random() * 40, life: 1.2, max: 1.2 }); const like = r.k === 'sp' ? U.pick(G.SP[r.id].likes) : U.pick(G.friendFacts[r.id].likes); s.fx.push({ k: 'like', id: like, x: r.sx, y: r.sy - 50, vy: -20, life: 1.6, max: 1.6 }); G.voice.say(r.k === 'sp' ? `${(G.Save.d.dex[r.id] || {}).name || G.SP[r.id].n} loves ${G.LIKES[like]}!` : `${r.id === 'hero' ? G.Save.d.heroName : G.FRIENDS[r.id].name} loves ${G.LIKES[like]}!`); return; } }
+    for (const r of s.roam) { if (r.sx != null && U.dist(px, py, r.sx, r.sy) < 30) { r.joy = .8; G.AU.sfx[r.k === 'fr' && r.id === 'cat' ? 'meow' : 'pop'](3); for (let i = 0; i < 4; i++) s.fx.push({ k: 'heart', x: r.sx + (Math.random() - .5) * 30, y: r.sy - 10, vx: (Math.random() - .5) * 40, vy: -60 - Math.random() * 40, life: 1.2, max: 1.2 }); const like = r.k === 'sp' ? U.pick(G.SP[r.id].likes) : U.pick(G.friendFacts[r.id].likes); s.fx.push({ k: 'like', id: like, x: r.sx, y: r.sy - 50, vy: -20, life: 1.6, max: 1.6 }); G.voice.say(r.k === 'sp' ? `${(G.Save.d.dex[r.id] || {}).name || G.SP[r.id].n} loves ${G.LIKES[like]}!` : `${r.id === 'hero' ? G.Save.d.heroName : G.FRIENDS[r.id].name} loves ${G.LIKES[like]}!`, false, { cat: 'chatter' }); return; } }
     const t = I.target(px, py); if (!t) return;
     if (s.mode === 'break') {
       if (!t.hit) return; const { x, y, z } = t.hit;
@@ -277,10 +284,10 @@
       b.insertAdjacentHTML('beforeend', `<div style="font:700 17px var(--font);color:var(--navy)">${un ? U.esc(K.n) : 'Island ' + (K.isl + 1) + ' boss'}</div>`);
       if (built) b.insertAdjacentHTML('beforeend', `<svg class="ic" style="position:absolute;top:8px;right:8px;width:30px;height:30px;color:#4fd08f"><use href="#i-check"/></svg>`);
       if (!un) b.insertAdjacentHTML('beforeend', `<svg class="ic" style="position:absolute;top:70px;width:44px;height:44px;color:#8aa0bb"><use href="#i-lock"/></svg>`);
-      if (un) b.dataset.a = 'k_' + k; else b.onclick = () => G.voice.say('Beat the King Slime on island ' + (K.isl + 1) + ' to unlock this kit!');
+      if (un) b.dataset.a = 'k_' + k; else b.onclick = () => G.voice.say('Beat the King Slime on island ' + (K.isl + 1) + ' to unlock this kit!', false, { cat: 'help' });
       row.appendChild(b);
     });
-    G.voice.say('Plant kits! Build a beautiful plant, step by step, then put it on your island.');
+    G.voice.say('Plant kits! Build a beautiful plant, step by step, then put it on your island.', false, { cat: 'help' });
   };
   I.openKit = function (kind) {
     const d = G.Save.d; const el = G.UI.screen('kit', true); G.AU.playMusic('cozy');
@@ -293,7 +300,7 @@
       bar.appendChild(p);
     }
     I.k.el = el;
-    G.voice.say(`Let's build a ${K.n}! Tap the glowing piece, or drag it onto the plant.`);
+    G.voice.say(`Let's build a ${K.n}! Tap the glowing piece, or drag it onto the plant.`, false, { cat: 'help' });
   };
   I.partThumb = function (kind, i) {
     const big = U.canvas(400, 400); const bc = big.getContext('2d'); bc.translate(200, 370); bc.scale(1.5, 1.5); I.drawPart(bc, kind, i);
@@ -305,7 +312,7 @@
   I.drawPart = function (c, kind, i) { const layers = A.plantParts[kind](c, U.rng(U.hashStr(kind)), 1, 0); if (layers[i]) layers[i](false); };
   I.kitDown = function (e, i) {
     const k = I.k; if (!k || k.done) return; e.preventDefault(); G.AU.init();
-    if (i !== k.step) { G.AU.sfx.back(); G.voice.say('Try the glowing piece!'); const nx = document.querySelector('.kitpiece.next'); if (nx) { nx.classList.remove('next'); void nx.offsetWidth; nx.classList.add('next'); } return; }
+    if (i !== k.step) { G.AU.sfx.back(); G.voice.say('Try the glowing piece!', false, { cat: 'help' }); const nx = document.querySelector('.kitpiece.next'); if (nx) { nx.classList.remove('next'); void nx.offsetWidth; nx.classList.add('next'); } return; }
     k.drag = { i, x0: e.clientX, y0: e.clientY, moved: false };
     const move = ev => { const dd = k.drag; if (!dd) return; if (Math.hypot(ev.clientX - dd.x0, ev.clientY - dd.y0) > 12) dd.moved = true; dd.pos = G.main.toStage(ev.clientX, ev.clientY); };
     const up = ev => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); const dd = k.drag; k.drag = null; if (!dd) return; const p = G.main.toStage(ev.clientX, ev.clientY); if (!dd.moved || (p[1] < 600 && Math.abs(p[0] - 640) < 300)) I.kitSnap(dd.moved ? p : null); };
@@ -321,12 +328,12 @@
     if (pieces[k.step]) pieces[k.step].classList.add('next');
     G.AU.sfx.tok(); setTimeout(() => G.AU.sfx.place(), 260);
     const cheers = ['Snap!', 'Nice!', 'Great building!', 'Beautiful!', 'Keep going!', 'Almost there!'];
-    if (k.step < 7) G.voice.say(cheers[(k.step - 1) % cheers.length]);
+    if (k.step < 7) G.voice.say(cheers[(k.step - 1) % cheers.length], false, { cat: 'chatter' });
     else {
       k.done = true; const d = G.Save.d; const first = !d.kitsBuilt[k.kind]; d.kitsBuilt[k.kind] = true; if (first) d.gems += 25; G.Save.save();
       setTimeout(() => {
         G.AU.sfx.win(); G.UI.burst(640, 300, 90);
-        G.voice.say(`You built the ${G.KITS[k.kind].n}! It is now in your block bag for your island!` + (first ? ' Plus 25 gems!' : ''));
+        G.voice.say(`You built the ${G.KITS[k.kind].n}! It is now in your block bag for your island!` + (first ? ' Plus 25 gems!' : ''), false, { cat: 'rewards' });
         G.UI.modal(`<div class="col" style="gap:14px;width:420px"><div class="h1">You built it!</div>${first ? `<div class="reward">${U.icon('gem', 'gem')}<span>+25</span></div>` : ''}<button class="btn huge green" data-a="go">${U.icon('block')}</button></div>`, (a, close) => { close(); G.UI.go('island'); I.s && (I.s.sel = k.kind); I.buildPalette(); I.refresh(); });
       }, 700);
     }
